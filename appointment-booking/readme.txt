@@ -1,0 +1,54 @@
+=== Appointment Booking ===
+Contributors: chrism2015a
+Tags: appointment, booking, scheduling, reservations
+Requires at least: 6.0
+Tested up to: 6.7
+Requires PHP: 7.4
+Stable tag: 1.0.0
+License: GPLv2 or later
+License URI: https://www.gnu.org/licenses/gpl-2.0.html
+
+Customer-facing appointment booking with an admin panel for notes, photos, contact details and addresses.
+
+== Description ==
+
+Appointment Booking lets customers request appointments from your website and gives your team a full admin panel to manage them.
+
+**Front end (customers)**
+
+* Simple, responsive booking form via the `[abp_booking_form]` shortcode
+* Optional service dropdown, date & time pickers, address fields and free-text message
+* AJAX submission with instant confirmation and an email confirmation to the customer
+* No account required — guests can book
+
+**Admin panel (staff)**
+
+* Appointments list with search, status and date filters, plus pagination
+* Appointment detail screen to edit every field and change status (pending, confirmed, completed, cancelled, no show)
+* Save internal notes per appointment with author and timestamp
+* Upload and manage photos per appointment (JPG, PNG, GIF, WEBP) with captions
+* Contact directory: names, emails, phones and addresses are saved automatically as customers book
+* Settings page for services, default duration and notification email
+* Pending-appointment count in the admin bar
+
+== Installation ==
+
+1. Upload the `appointment-booking` folder to `/wp-content/plugins/`.
+2. Activate the plugin through the 'Plugins' screen in WordPress.
+3. Go to Appointments → Settings to configure services.
+4. Add `[abp_booking_form]` to any page or post.
+
+== Frequently Asked Questions ==
+
+= Where is booking data stored? =
+
+In four custom tables created by the plugin: `{prefix}abp_appointments`, `{prefix}abp_notes`, `{prefix}abp_photos` and `{prefix}abp_contacts`. Deleting the plugin removes them.
+
+= Can customers book without an account? =
+
+Yes. No user account is required.
+
+== Changelog ==
+
+= 1.0.0 =
+* Initial release: frontend booking form shortcode, AJAX submission with email confirmation, admin appointments panel with notes, photos, contacts and settings.

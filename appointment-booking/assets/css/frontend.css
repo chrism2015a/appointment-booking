@@ -1,0 +1,87 @@
+.abp-booking-form {
+	max-width: 720px;
+	margin: 0 auto;
+}
+
+.abp-booking-form .abp-title {
+	margin-top: 0;
+}
+
+.abp-booking-form .abp-field-row {
+	display: flex;
+	gap: 16px;
+	flex-wrap: wrap;
+}
+
+.abp-booking-form .abp-field {
+	flex: 1 1 220px;
+	margin-bottom: 14px;
+}
+
+.abp-booking-form label {
+	display: block;
+	font-weight: 600;
+	margin-bottom: 4px;
+}
+
+.abp-booking-form input[type="text"],
+.abp-booking-form input[type="email"],
+.abp-booking-form input[type="tel"],
+.abp-booking-form input[type="date"],
+.abp-booking-form input[type="time"],
+.abp-booking-form select,
+.abp-booking-form textarea {
+	width: 100%;
+	padding: 8px 10px;
+	border: 1px solid #ccc;
+	border-radius: 6px;
+	box-sizing: border-box;
+}
+
+.abp-booking-form fieldset.abp-address {
+	border: 1px solid #e2e2e2;
+	border-radius: 6px;
+	padding: 12px 16px;
+	margin-bottom: 14px;
+}
+
+.abp-booking-form .abp-submit {
+	background: #2271b1;
+	color: #fff;
+	border: none;
+	border-radius: 6px;
+	padding: 10px 22px;
+	font-size: 1em;
+	cursor: pointer;
+}
+
+.abp-booking-form .abp-submit:hover {
+	background: #135e96;
+}
+
+.abp-booking-form .abp-submit:disabled {
+	opacity: 0.6;
+	cursor: not-allowed;
+}
+
+.abp-messages {
+	margin-bottom: 12px;
+}
+
+.abp-messages .abp-msg {
+	padding: 10px 14px;
+	border-radius: 6px;
+	margin: 0;
+}
+
+.abp-messages .abp-msg-success {
+	background: #edfaef;
+	border: 1px solid #00a32a;
+	color: #044912;
+}
+
+.abp-messages .abp-msg-error {
+	background: #fcf0f1;
+	border: 1px solid #d63638;
+	color: #721c24;
+}
