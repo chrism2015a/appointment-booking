@@ -70,7 +70,7 @@ class ABP_Bookings {
 	 * ------------------------------------------------------------------- */
 
 	public static function is_slot_available( $date, $time, $duration_minutes = 30, $exclude_id = 0 ) {
-		if ( ! self::day_is_open( $date ) ) {
+		if ( self::is_holiday( $date ) || ! self::day_is_open( $date ) ) {
 			return false;
 		}
 
@@ -132,6 +132,7 @@ class ABP_Bookings {
 				'customer_email'   => sanitize_email( $data['customer_email'] ),
 				'customer_phone'   => sanitize_text_field( $data['customer_phone'] ?? '' ),
 				'service'          => sanitize_text_field( $data['service'] ?? '' ),
+				'staff_id'         => absint( $data['staff_id'] ?? 0 ),
 				'appointment_date' => sanitize_text_field( $data['appointment_date'] ),
 				'appointment_time' => sanitize_text_field( $data['appointment_time'] ),
 				'duration_minutes' => absint( $data['duration_minutes'] ?? 30 ),
@@ -426,7 +427,7 @@ class ABP_Bookings {
 		return $slots;
 	}
 
-	public static function get_month_availability( $year, $month, $duration_minutes = 0 ) {
+	public static function get_month_availability( $year, $month, $duration_minutes = 0, $staff_id = 0 ) {
 		$year  = max( 1970, absint( $year ) );
 		$month = max( 1, min( 12, absint( $month ) ) );
 
@@ -436,11 +437,11 @@ class ABP_Bookings {
 
 		for ( $day = 1; $day <= $days_in_month; $day++ ) {
 			$date = sprintf( '%04d-%02d-%02d', $year, $month, $day );
-			if ( $date < $today || ! self::day_is_open( $date ) ) {
+			if ( $date < $today || ! self::day_is_open_for( $date, $staff_id ) ) {
 				$availability[ $date ] = 0;
 				continue;
 			}
-			$availability[ $date ] = count( self::get_available_slots( $date, $duration_minutes ) );
+			$availability[ $date ] = count( self::get_available_slots_for( $date, $duration_minutes, $staff_id ) );
 		}
 
 		return $availability;
@@ -795,5 +796,258 @@ class ABP_Bookings {
 		global $wpdb;
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
 		return (bool) $wpdb->delete( $wpdb->prefix . 'abp_contacts', array( 'id' => absint( $id ) ), array( '%d' ) );
+	}
+
+	/* ---------------------------------------------------------------------
+	 * Staff & holidays (v1.9.0)
+	 * ------------------------------------------------------------------- */
+
+	public static function get_staff( $active_only = true ) {
+		global $wpdb;
+
+		$table = $wpdb->prefix . 'abp_staff';
+		$where = $active_only ? 'WHERE active = 1' : '';
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$rows = $wpdb->get_results( "SELECT * FROM {$table} {$where} ORDER BY sort_order ASC, name ASC" );
+
+		return is_array( $rows ) ? $rows : array();
+	}
+
+	public static function get_staff_member( $id ) {
+		global $wpdb;
+
+		$table = $wpdb->prefix . 'abp_staff';
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$row = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$table} WHERE id = %d", absint( $id ) ) );
+
+		return $row ? $row : null;
+	}
+
+	public static function save_staff_member( $fields ) {
+		global $wpdb;
+
+		$table = $wpdb->prefix . 'abp_staff';
+		$data  = array(
+			'name'         => sanitize_text_field( $fields['name'] ?? '' ),
+			'email'        => sanitize_email( $fields['email'] ?? '' ),
+			'phone'        => sanitize_text_field( $fields['phone'] ?? '' ),
+			'role'         => sanitize_text_field( $fields['role'] ?? '' ),
+			'hours_start'  => preg_match( '/^\d{2}:\d{2}$/', $fields['hours_start'] ?? '' ) ? $fields['hours_start'] : '09:00',
+			'hours_end'    => preg_match( '/^\d{2}:\d{2}$/', $fields['hours_end'] ?? '' ) ? $fields['hours_end'] : '17:00',
+			'work_days'    => implode( ',', array_map( 'intval', (array) ( $fields['work_days'] ?? array() ) ) ),
+			'active'       => empty( $fields['active'] ) ? 0 : 1,
+		);
+
+		if ( $data['name'] === '' ) {
+			return 0;
+		}
+
+		if ( ! empty( $fields['id'] ) ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$wpdb->update( $table, $data, array( 'id' => absint( $fields['id'] ) ) );
+			return absint( $fields['id'] );
+		}
+
+		$data['created_at'] = current_time( 'mysql' );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$wpdb->insert( $table, $data );
+
+		return (int) $wpdb->insert_id;
+	}
+
+	public static function delete_staff_member( $id ) {
+		global $wpdb;
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$wpdb->delete( $wpdb->prefix . 'abp_staff', array( 'id' => absint( $id ) ) );
+	}
+
+	public static function staff_work_days( $member ) {
+		$raw = trim( (string) ( $member->work_days ?? '' ) );
+		if ( '' === $raw ) {
+			return array();
+		}
+
+		return array_values( array_filter( array_map( 'intval', explode( ',', $raw ) ), function ( $d ) { return $d >= 0 && $d <= 6; } ) );
+	}
+
+	/* ----- Holidays ----- */
+
+	public static function get_holidays() {
+		$h = get_option( 'abp_holidays', array() );
+		return is_array( $h ) ? $h : array();
+	}
+
+	public static function is_holiday( $date_string ) {
+		foreach ( self::get_holidays() as $holiday ) {
+			$start = $holiday['start'] ?? '';
+			$end   = $holiday['end'] ?? $start;
+			if ( '' === $start ) {
+				continue;
+			}
+			if ( $date_string >= $start && $date_string <= $end ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	public static function add_holiday( $label, $start, $end = '' ) {
+		$start = sanitize_text_field( $start );
+		$end   = $end ? sanitize_text_field( $end ) : $start;
+		$label = sanitize_text_field( $label );
+
+		if ( ! preg_match( '/^\d{4}-\d{2}-\d{2}$/', $start ) || ! preg_match( '/^\d{4}-\d{2}-\d{2}$/', $end ) ) {
+			return false;
+		}
+
+		$holidays = self::get_holidays();
+		$holidays[] = array(
+			'label' => $label,
+			'start' => $start,
+			'end'   => $end,
+		);
+
+		update_option( 'abp_holidays', $holidays );
+		return true;
+	}
+
+	public static function remove_holiday( $index ) {
+		$holidays = self::get_holidays();
+		$index    = absint( $index );
+		if ( ! isset( $holidays[ $index ] ) ) {
+			return false;
+		}
+		array_splice( $holidays, $index, 1 );
+		update_option( 'abp_holidays', array_values( $holidays ) );
+		return true;
+	}
+
+	/* ----- Availability with staff + holidays ----- */
+
+	/**
+	 * Working hours for a given staff member (falls back to business hours).
+	 */
+	public static function get_hours_for( $staff_id = 0 ) {
+		$member = $staff_id ? self::get_staff_member( $staff_id ) : null;
+
+		$hours = self::get_business_hours();
+
+		if ( $member ) {
+			$hours['start'] = $member->hours_start;
+			$hours['end']   = $member->hours_end;
+			$hours['days']  = self::staff_work_days( $member );
+		}
+
+		return $hours;
+	}
+
+	public static function day_is_open_for( $date_string, $staff_id = 0 ) {
+		if ( self::is_holiday( $date_string ) ) {
+			return false;
+		}
+
+		$hours = self::get_hours_for( $staff_id );
+		$dow   = (int) mysql2date( 'w', $date_string . ' 12:00:00' );
+
+		return in_array( $dow, (array) $hours['days'], true );
+	}
+
+	public static function get_available_slots_for( $date_string, $duration_minutes = 0, $staff_id = 0 ) {
+		if ( ! self::day_is_open_for( $date_string, $staff_id ) ) {
+			return array();
+		}
+
+		$duration_minutes = absint( $duration_minutes );
+		$hours            = self::get_hours_for( $staff_id );
+
+		$start = strtotime( $date_string . ' ' . $hours['start'] );
+		$end   = strtotime( $date_string . ' ' . $hours['end'] );
+
+		if ( ! $start || ! $end || $end <= $start ) {
+			return array();
+		}
+
+		global $wpdb;
+		$table = $wpdb->prefix . 'abp_appointments';
+
+		// Busy minutes for the specific staff member (or company-wide when 0).
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$rows = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT appointment_time, duration_minutes FROM {$table} WHERE appointment_date = %s AND staff_id = %d AND status IN ('pending','confirmed')", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				$date_string,
+				absint( $staff_id )
+			)
+		);
+
+		$busy = array();
+		foreach ( (array) $rows as $row ) {
+			$start_t = strtotime( $row->appointment_time );
+			if ( ! $start_t ) {
+				continue;
+			}
+			$end_t = $start_t + ( absint( $row->duration_minutes ) * MINUTE_IN_SECONDS );
+			for ( $t = $start_t; $t < $end_t; $t += MINUTE_IN_SECONDS ) {
+				$busy[ gmdate( 'H:i', $t ) ] = true;
+			}
+		}
+
+		$slot_step = $hours['slot_minutes'] * MINUTE_IN_SECONDS;
+		$need      = $duration_minutes * MINUTE_IN_SECONDS;
+		$now       = current_time( 'timestamp' );
+		$is_today  = ( $date_string === current_time( 'Y-m-d' ) );
+		$slots     = array();
+
+		for ( $t = $start; $t < $end; $t += $slot_step ) {
+			$time = gmdate( 'H:i', $t );
+
+			if ( isset( $busy[ $time ] ) ) {
+				continue;
+			}
+			if ( $is_today && $t <= $now ) {
+				continue;
+			}
+			if ( $t + $need > $end ) {
+				continue;
+			}
+			if ( $need > 0 ) {
+				$conflict = false;
+				for ( $c = $t; $c < $t + $need; $c += MINUTE_IN_SECONDS ) {
+					if ( isset( $busy[ gmdate( 'H:i', $c ) ] ) ) {
+						$conflict = true;
+						break;
+					}
+				}
+				if ( $conflict ) {
+					continue;
+				}
+			}
+
+			$slots[] = $time;
+		}
+
+		return $slots;
+	}
+
+	/**
+	 * Next N open days for the front-end calendar (business hours, staff-aware).
+	 */
+	public static function get_open_days( $staff_id = 0, $limit = 14 ) {
+		$days  = array();
+		$ts    = strtotime( current_time( 'Y-m-d' ) );
+		$guard = 0;
+
+		while ( count( $days ) < absint( $limit ) && $guard < 60 ) {
+			$guard++;
+			$date = gmdate( 'Y-m-d', $ts );
+			if ( self::day_is_open_for( $date, $staff_id ) ) {
+				$days[] = $date;
+			}
+			$ts = strtotime( '+1 day', $ts );
+		}
+
+		return $days;
 	}
 }

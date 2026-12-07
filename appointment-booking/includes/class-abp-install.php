@@ -44,6 +44,24 @@ class ABP_Install {
 		if ( version_compare( $installed, '1.7.0', '<' ) ) {
 			self::upgrade_v170();
 		}
+
+		if ( version_compare( $installed, '1.9.0', '<' ) ) {
+			self::upgrade_v190();
+		}
+	}
+
+	/**
+	 * v1.9.0: staff_id column on appointments.
+	 */
+	private static function upgrade_v190() {
+		global $wpdb;
+
+		$p   = $wpdb->prefix;
+		$col = $wpdb->get_var( $wpdb->prepare( 'SHOW COLUMNS FROM ' . $p . 'abp_appointments LIKE %s', 'staff_id' ) );
+		if ( ! $col ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$wpdb->query( "ALTER TABLE {$p}abp_appointments ADD staff_id BIGINT(20) UNSIGNED NOT NULL DEFAULT 0 AFTER service" );
+		}
 	}
 
 	/**
@@ -230,6 +248,7 @@ class ABP_Install {
 			customer_email VARCHAR(190) NOT NULL,
 			customer_phone VARCHAR(64) DEFAULT '',
 			service VARCHAR(190) DEFAULT '',
+			staff_id BIGINT(20) UNSIGNED NOT NULL DEFAULT 0,
 			appointment_date DATE NOT NULL,
 			appointment_time VARCHAR(10) NOT NULL,
 			duration_minutes INT(11) UNSIGNED NOT NULL DEFAULT 30,
@@ -294,6 +313,22 @@ class ABP_Install {
 			updated_at DATETIME NOT NULL,
 			PRIMARY KEY  (id),
 			UNIQUE KEY email (email)
+		) $charset;";
+
+		$sql[] = "CREATE TABLE {$p}abp_staff (
+			id BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
+			name VARCHAR(190) NOT NULL,
+			email VARCHAR(190) DEFAULT '',
+			phone VARCHAR(64) DEFAULT '',
+			role VARCHAR(190) DEFAULT '',
+			hours_start VARCHAR(10) DEFAULT '09:00',
+			hours_end VARCHAR(10) DEFAULT '17:00',
+			work_days VARCHAR(40) DEFAULT '1,2,3,4,5',
+			sort_order INT(11) UNSIGNED NOT NULL DEFAULT 0,
+			active TINYINT(1) NOT NULL DEFAULT 1,
+			created_at DATETIME NOT NULL,
+			PRIMARY KEY  (id),
+			KEY active (active)
 		) $charset;";
 
 		foreach ( $sql as $statement ) {

@@ -31,13 +31,22 @@
 		var selectedDate = null;
 		var selectedTime = null;
 		var selectedService = null;
+		var selectedStaff = null;
+		var selectedStaffName = '';
 		var selectedDuration = parseInt(container.getAttribute('data-duration'), 10) || 0;
 		var monthCache = {};
 
 		// Panels in wizard order; step numbers map to their position.
+		var staffPanelEl = container.querySelector('.abp-panel-staff');
+		var hasStaff = !!staffPanelEl;
 		var panels = [];
 		if (hasServices) { panels.push(servicePanel); }
+		if (hasStaff) { panels.push(staffPanelEl); }
 		panels.push(calendarPanel, timesPanel, formPanel);
+
+		function stepOffset() {
+			return (hasServices ? 1 : 0) + (hasStaff ? 1 : 0);
+		}
 
 		function showMessage(text, type) {
 			messages.innerHTML = '<p class="abp-msg abp-msg-' + type + '"></p>';
@@ -66,6 +75,9 @@
 
 		function serviceQuery() {
 			var q = '';
+			if (selectedStaff) {
+				q += '&staff_id=' + encodeURIComponent(selectedStaff);
+			}
 			if (selectedService) {
 				q += '&service=' + encodeURIComponent(selectedService);
 			}
@@ -130,7 +142,7 @@
 		}
 
 		function fetchMonth() {
-			var cacheKey = viewYear + '-' + viewMonth + '-' + (selectedService || '') + '-' + selectedDuration;
+			var cacheKey = viewYear + '-' + viewMonth + '-' + (selectedStaff || '') + '-' + (selectedService || '') + '-' + selectedDuration;
 			if (monthCache[cacheKey]) {
 				renderCalendar(monthCache[cacheKey]);
 				return;
@@ -179,12 +191,12 @@
 					} else {
 						renderSlots(res.data.slots);
 					}
-					showPanel(hasServices ? 2 : 1);
+					showPanel(1 + stepOffset());
 					selectedDayEl.textContent = abpFront.i18n.dayLabel + ' ' + formatDateLong(date);
 				})
 				.catch(function () {
 					slotList.innerHTML = '<p class="abp-muted">' + abpFront.i18n.error + '</p>';
-					showPanel(hasServices ? 2 : 1);
+					showPanel(1 + stepOffset());
 				});
 		}
 
@@ -210,7 +222,7 @@
 					selectedSlotEl.textContent = abpFront.i18n.slotLabel + ' ' + formatDateLong(selectedDate) +
 						' ' + abpFront.i18n.at + ' ' + selectedTime + slotDurationLabel();
 					clearMessage();
-					showPanel(hasServices ? 3 : 2);
+					showPanel(2 + stepOffset());
 				});
 				grid.appendChild(btn);
 			});
@@ -230,8 +242,38 @@
 			return abpFront.i18n.weekDays[d.getDay()] + ', ' + d.getDate() + ' ' + monthNames[d.getMonth()] + ' ' + d.getFullYear();
 		}
 
+		var staffPanel = container.querySelector('.abp-panel-staff');
+		if (staffPanel) {
+			staffPanel.querySelectorAll('.abp-staff-card').forEach(function (card) {
+				card.addEventListener('click', function () {
+					selectedStaff = card.getAttribute('data-staff');
+					selectedStaffName = card.getAttribute('data-staff-name') || '';
+					selectedDate = null;
+					selectedTime = null;
+					monthCache = {};
+
+					staffPanel.querySelectorAll('.abp-staff-card').forEach(function (c) {
+						c.classList.toggle('is-selected', c === card);
+					});
+
+					var staffInput = form.querySelector('[name="staff_id"]');
+					if (staffInput) {
+						staffInput.value = selectedStaff || '';
+					}
+
+					var staffBadge = container.querySelector('.abp-selected-staff');
+					if (staffBadge) {
+						staffBadge.hidden = false;
+						staffBadge.textContent = selectedStaffName;
+					}
+
+					fetchMonth();
+				});
+			});
+		}
+
 		if (hasServices) {
-			container.querySelectorAll('.abp-service-card').forEach(function (card) {
+			container.querySelectorAll('.abp-service-card:not(.abp-staff-card)').forEach(function (card) {
 				card.addEventListener('click', function () {
 					selectedService = card.getAttribute('data-service');
 					selectedDuration = parseInt(card.getAttribute('data-duration'), 10) || selectedDuration;
@@ -239,7 +281,7 @@
 					selectedTime = null;
 					monthCache = {};
 
-					container.querySelectorAll('.abp-service-card').forEach(function (c) {
+					container.querySelectorAll('.abp-service-card:not(.abp-staff-card)').forEach(function (c) {
 						c.classList.toggle('is-selected', c === card);
 					});
 
@@ -314,15 +356,26 @@
 						selectedDate = null;
 						selectedTime = null;
 						monthCache = {};
+						if (hasStaff) {
+							selectedStaff = null;
+							selectedStaffName = '';
+							container.querySelectorAll('.abp-staff-card').forEach(function (c) {
+								c.classList.remove('is-selected');
+							});
+						}
 						if (hasServices) {
 							selectedService = null;
-							container.querySelectorAll('.abp-service-card').forEach(function (c) {
+							container.querySelectorAll('.abp-service-card:not(.abp-staff-card)').forEach(function (c) {
 								c.classList.remove('is-selected');
 							});
 							selectedServiceEl.hidden = true;
-							showPanel(0);
+						}
+						if (hasStaff) {
+							showPanel(hasServices ? 1 : 0);
 						} else {
 							showPanel(0);
+						}
+						if (!hasStaff) {
 							fetchMonth();
 						}
 					} else {

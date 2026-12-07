@@ -67,6 +67,17 @@ $detail_url = admin_url( 'admin.php?page=abp-appointment&id=' . (int) $appointme
 						<td><input type="text" id="ap-service" name="service" value="<?php echo esc_attr( $appointment->service ); ?>" class="regular-text" /></td>
 					</tr>
 					<tr>
+						<th scope="row"><label for="ap-staff"><?php esc_html_e( 'Staff member', 'appointment-booking' ); ?></label></th>
+						<td>
+							<select id="ap-staff" name="staff_id">
+								<option value="0"><?php esc_html_e( '— Any / not set —', 'appointment-booking' ); ?></option>
+								<?php foreach ( (array) ( $staff ?? array() ) as $member ) : ?>
+									<option value="<?php echo (int) $member->id; ?>" <?php selected( (int) ( $appointment->staff_id ?? 0 ), (int) $member->id ); ?>><?php echo esc_html( $member->name ); ?></option>
+								<?php endforeach; ?>
+							</select>
+						</td>
+					</tr>
+					<tr>
 						<th scope="row"><label for="ap-message"><?php esc_html_e( 'Customer message', 'appointment-booking' ); ?></label></th>
 						<td><textarea id="ap-message" name="message" rows="3" class="large-text"><?php echo esc_textarea( $appointment->message ); ?></textarea></td>
 					</tr>

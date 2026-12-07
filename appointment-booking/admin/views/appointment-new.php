@@ -58,6 +58,17 @@ if ( ! defined( 'ABSPATH' ) ) {
 				</td>
 			</tr>
 			<tr>
+				<th scope="row"><label for="an-staff"><?php esc_html_e( 'Staff member', 'appointment-booking' ); ?></label></th>
+				<td>
+					<select id="an-staff" name="staff_id">
+						<option value="0"><?php esc_html_e( '— Any / not set —', 'appointment-booking' ); ?></option>
+						<?php foreach ( (array) ( $staff ?? array() ) as $member ) : ?>
+							<option value="<?php echo (int) $member->id; ?>" <?php selected( (int) ( $old['staff_id'] ?? 0 ), (int) $member->id ); ?>><?php echo esc_html( $member->name ); ?></option>
+						<?php endforeach; ?>
+					</select>
+				</td>
+			</tr>
+			<tr>
 				<th scope="row"><label for="an-duration"><?php esc_html_e( 'Duration (minutes)', 'appointment-booking' ); ?></label></th>
 				<td><input type="number" id="an-duration" name="duration_minutes" min="5" max="480" step="5" value="<?php echo (int) ( $old['duration_minutes'] ?? $default_duration ); ?>" /></td>
 			</tr>

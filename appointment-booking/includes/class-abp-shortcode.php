@@ -169,6 +169,8 @@ class ABP_Shortcode {
 			$services = ABP_Bookings::get_services();
 		}
 
+		$staff = ABP_Bookings::get_staff( true );
+
 		ob_start();
 		include ABP_PLUGIN_DIR . 'templates/booking-form.php';
 		return ob_get_clean();

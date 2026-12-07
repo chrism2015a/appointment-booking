@@ -31,7 +31,18 @@ $day_labels = array(
 	<div class="abp-messages" aria-live="polite"></div>
 
 	<ol class="abp-steps" aria-label="<?php esc_attr_e( 'Booking steps', 'appointment-booking' ); ?>">
-		<?php if ( $has_services ) : ?>
+		<?php if ( $has_services && $has_staff ) : ?>
+			<li class="abp-step is-active" data-step="1"><span>1</span> <?php esc_html_e( 'Service', 'appointment-booking' ); ?></li>
+			<li class="abp-step" data-step="2"><span>2</span> <?php esc_html_e( 'Staff', 'appointment-booking' ); ?></li>
+			<li class="abp-step" data-step="3"><span>3</span> <?php esc_html_e( 'Pick a day', 'appointment-booking' ); ?></li>
+			<li class="abp-step" data-step="4"><span>4</span> <?php esc_html_e( 'Pick a time', 'appointment-booking' ); ?></li>
+			<li class="abp-step" data-step="5"><span>5</span> <?php esc_html_e( 'Your details', 'appointment-booking' ); ?></li>
+		<?php elseif ( $has_staff ) : ?>
+			<li class="abp-step is-active" data-step="1"><span>1</span> <?php esc_html_e( 'Staff', 'appointment-booking' ); ?></li>
+			<li class="abp-step" data-step="2"><span>2</span> <?php esc_html_e( 'Pick a day', 'appointment-booking' ); ?></li>
+			<li class="abp-step" data-step="3"><span>3</span> <?php esc_html_e( 'Pick a time', 'appointment-booking' ); ?></li>
+			<li class="abp-step" data-step="4"><span>4</span> <?php esc_html_e( 'Your details', 'appointment-booking' ); ?></li>
+		<?php elseif ( $has_services ) : ?>
 			<li class="abp-step is-active" data-step="1"><span>1</span> <?php esc_html_e( 'Service', 'appointment-booking' ); ?></li>
 			<li class="abp-step" data-step="2"><span>2</span> <?php esc_html_e( 'Pick a day', 'appointment-booking' ); ?></li>
 			<li class="abp-step" data-step="3"><span>3</span> <?php esc_html_e( 'Pick a time', 'appointment-booking' ); ?></li>
@@ -70,9 +81,29 @@ $day_labels = array(
 		</div>
 	<?php endif; ?>
 
+	<?php if ( $has_staff ) : ?>
+		<!-- STEP: Staff selection -->
+		<div class="abp-panel abp-panel-staff" data-panel="staff">
+			<p class="abp-panel-intro"><?php esc_html_e( 'Who would you like to see?', 'appointment-booking' ); ?></p>
+			<div class="abp-service-list">
+				<?php foreach ( $staff as $member ) : ?>
+					<button type="button" class="abp-service-card abp-staff-card"
+						data-staff="<?php echo (int) $member->id; ?>"
+						data-staff-name="<?php echo esc_attr( $member->name ); ?>">
+						<span class="abp-service-name"><?php echo esc_html( $member->name ); ?></span>
+						<?php if ( ! empty( $member->role ) ) : ?>
+							<span class="abp-service-duration"><?php echo esc_html( $member->role ); ?></span>
+						<?php endif; ?>
+					</button>
+				<?php endforeach; ?>
+			</div>
+		</div>
+	<?php endif; ?>
+
 	<!-- STEP: Calendar -->
 	<div class="abp-panel abp-panel-calendar" data-panel="calendar" hidden>
 		<p class="abp-selected-service" hidden></p>
+		<p class="abp-selected-staff abp-staff-badge" hidden></p>
 		<div class="abp-calendar-header">
 			<button type="button" class="abp-cal-nav abp-cal-prev" aria-label="<?php esc_attr_e( 'Previous month', 'appointment-booking' ); ?>">&lsaquo;</button>
 			<strong class="abp-cal-title"></strong>
@@ -122,6 +153,7 @@ $day_labels = array(
 			<input type="hidden" name="duration_minutes" value="<?php echo esc_attr( $atts['duration'] ); ?>" />
 			<?php if ( $has_services ) : ?>
 				<input type="hidden" name="service" value="" />
+				<input type="hidden" name="staff_id" value="" />
 			<?php endif; ?>
 
 			<div class="abp-field-row">

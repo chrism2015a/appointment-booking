@@ -21,6 +21,10 @@ class ABP_Admin {
 		add_action( 'admin_post_abp_delete_photo', array( __CLASS__, 'handle_delete_photo' ) );
 		add_action( 'admin_post_abp_delete_contact', array( __CLASS__, 'handle_delete_contact' ) );
 		add_action( 'admin_post_abp_save_settings', array( __CLASS__, 'handle_save_settings' ) );
+		add_action( 'admin_post_abp_save_staff', array( __CLASS__, 'handle_save_staff' ) );
+		add_action( 'admin_post_abp_delete_staff', array( __CLASS__, 'handle_delete_staff' ) );
+		add_action( 'admin_post_abp_add_holiday', array( __CLASS__, 'handle_add_holiday' ) );
+		add_action( 'admin_post_abp_delete_holiday', array( __CLASS__, 'handle_delete_holiday' ) );
 		add_filter( 'plugin_action_links_appointment-booking/appointment-booking.php', array( __CLASS__, 'action_links' ) );
 		add_action( 'admin_bar_menu', array( __CLASS__, 'admin_bar_count' ), 90 );
 	}
@@ -93,6 +97,14 @@ class ABP_Admin {
 		);
 		add_submenu_page(
 			'abp-appointments',
+			__( 'Staff', 'appointment-booking' ),
+			__( 'Staff', 'appointment-booking' ),
+			'manage_options',
+			'abp-staff',
+			array( __CLASS__, 'render_staff_page' )
+		);
+		add_submenu_page(
+			'abp-appointments',
 			__( 'Contacts', 'appointment-booking' ),
 			__( 'Contacts', 'appointment-booking' ),
 			'manage_options',
@@ -134,13 +146,16 @@ class ABP_Admin {
 		}
 	}
 
-	private static function redirect_back( $page, $id = 0, $msg = '' ) {
+	private static function redirect_back( $page, $id = 0, $msg = '', $err = '', $key = 'msg' ) {
 		$url = admin_url( 'admin.php?page=' . $page );
 		if ( $id ) {
 			$url .= '&id=' . absint( $id );
 		}
 		if ( $msg ) {
-			$url .= '&msg=' . rawurlencode( $msg );
+			$url .= '&' . ( 'err' === $key ? 'err' : 'msg' ) . '=' . rawurlencode( $msg );
+		}
+		if ( $err ) {
+			$url .= '&err=' . rawurlencode( $err );
 		}
 		wp_safe_redirect( $url );
 		exit;
@@ -202,6 +217,7 @@ class ABP_Admin {
 		$notes    = ABP_Bookings::get_notes( $appointment->customer_email );
 		$photos   = ABP_Bookings::get_photos( $appointment->customer_email );
 		$statuses = ABP_Bookings::STATUSES;
+		$staff    = ABP_Bookings::get_staff( false );
 
 		include ABP_PLUGIN_DIR . 'admin/views/appointment-detail.php';
 	}
@@ -219,8 +235,9 @@ class ABP_Admin {
 		$err = isset( $_GET['err'] ) ? sanitize_text_field( wp_unslash( $_GET['err'] ) ) : '';
 
 		$old = array();
+		$staff = ABP_Bookings::get_staff( true );
 		foreach ( array(
-			'customer_name', 'customer_email', 'customer_phone', 'service',
+			'customer_name', 'customer_email', 'customer_phone', 'service', 'staff_id',
 			'appointment_date', 'appointment_time', 'duration_minutes', 'status',
 			'address_line1', 'address_line2', 'city', 'state', 'postal_code',
 			'country', 'message',
@@ -310,6 +327,7 @@ class ABP_Admin {
 				'customer_email'   => sanitize_email( wp_unslash( $_POST['customer_email'] ?? '' ) ),
 				'customer_phone'   => sanitize_text_field( wp_unslash( $_POST['customer_phone'] ?? '' ) ),
 				'service'          => sanitize_text_field( wp_unslash( $_POST['service'] ?? '' ) ),
+				'staff_id'         => absint( $_POST['staff_id'] ?? 0 ),
 				'appointment_date' => sanitize_text_field( wp_unslash( $_POST['appointment_date'] ?? '' ) ),
 				'appointment_time' => sanitize_text_field( wp_unslash( $_POST['appointment_time'] ?? '' ) ),
 				'duration_minutes' => absint( $_POST['duration_minutes'] ?? 30 ),
@@ -617,6 +635,94 @@ class ABP_Admin {
 		// phpcs:enable
 
 		self::redirect_back( 'abp-settings', 0, __( 'Settings saved.', 'appointment-booking' ) );
+	}
+
+	public static function render_staff_page() {
+		self::assert_admin();
+
+		$staff    = ABP_Bookings::get_staff( false );
+		$holidays = ABP_Bookings::get_holidays();
+		$editing  = null;
+
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended
+		$edit_id = isset( $_GET['edit'] ) ? absint( $_GET['edit'] ) : 0;
+		$msg     = isset( $_GET['msg'] ) ? sanitize_text_field( wp_unslash( $_GET['msg'] ) ) : '';
+		$err     = isset( $_GET['err'] ) ? sanitize_text_field( wp_unslash( $_GET['err'] ) ) : '';
+		// phpcs:enable
+
+		if ( $edit_id ) {
+			$editing = ABP_Bookings::get_staff_member( $edit_id );
+		}
+
+		include ABP_PLUGIN_DIR . 'admin/views/staff.php';
+	}
+
+	public static function handle_save_staff() {
+		self::assert_admin();
+		check_admin_referer( 'abp_admin_staff' );
+
+		// phpcs:disable WordPress.Security.NonceVerification.Missing
+		$id = ABP_Bookings::save_staff_member(
+			array(
+				'id'          => $_POST['staff_id'] ?? 0,
+				'name'        => $_POST['name'] ?? '',
+				'email'       => $_POST['email'] ?? '',
+				'phone'       => $_POST['phone'] ?? '',
+				'role'        => $_POST['role'] ?? '',
+				'hours_start' => $_POST['hours_start'] ?? '09:00',
+				'hours_end'   => $_POST['hours_end'] ?? '17:00',
+				'work_days'   => (array) ( $_POST['work_days'] ?? array() ),
+				'active'      => $_POST['active'] ?? 0,
+			)
+		);
+		// phpcs:enable
+
+		if ( ! $id ) {
+			self::redirect_back( 'abp-staff', 0, '', __( 'Staff member could not be saved — a name is required.', 'appointment-booking' ), 'err' );
+		}
+
+		self::redirect_back( 'abp-staff', 0, __( 'Staff member saved.', 'appointment-booking' ) );
+	}
+
+	public static function handle_delete_staff() {
+		self::assert_admin();
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended
+		$id = isset( $_GET['staff_id'] ) ? absint( $_GET['staff_id'] ) : 0;
+		check_admin_referer( 'abp_delete_staff_' . $id );
+		// phpcs:enable
+
+		ABP_Bookings::delete_staff_member( $id );
+		self::redirect_back( 'abp-staff', 0, __( 'Staff member deleted.', 'appointment-booking' ) );
+	}
+
+	public static function handle_add_holiday() {
+		self::assert_admin();
+		check_admin_referer( 'abp_admin_holiday' );
+
+		// phpcs:disable WordPress.Security.NonceVerification.Missing
+		$ok = ABP_Bookings::add_holiday(
+			$_POST['holiday_label'] ?? '',
+			$_POST['holiday_start'] ?? '',
+			$_POST['holiday_end'] ?? ''
+		);
+		// phpcs:enable
+
+		if ( ! $ok ) {
+			self::redirect_back( 'abp-staff', 0, '', __( 'Holiday could not be saved — check the dates.', 'appointment-booking' ), 'err' );
+		}
+
+		self::redirect_back( 'abp-staff', 0, __( 'Holiday added.', 'appointment-booking' ) );
+	}
+
+	public static function handle_delete_holiday() {
+		self::assert_admin();
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended
+		$index = isset( $_GET['holiday_index'] ) ? absint( $_GET['holiday_index'] ) : 0;
+		check_admin_referer( 'abp_delete_holiday_' . $index );
+		// phpcs:enable
+
+		ABP_Bookings::remove_holiday( $index );
+		self::redirect_back( 'abp-staff', 0, __( 'Holiday removed.', 'appointment-booking' ) );
 	}
 
 	/**

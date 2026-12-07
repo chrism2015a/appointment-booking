@@ -17,6 +17,17 @@ class ABP_Ajax {
 		add_action( 'wp_ajax_nopriv_abp_get_month', array( __CLASS__, 'get_month' ) );
 	}
 
+	/**
+	 * Resolve the requested staff member from the query string.
+	 */
+	private static function requested_staff() {
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended
+		$staff_id = isset( $_GET['staff_id'] ) ? absint( $_GET['staff_id'] ) : 0;
+		// phpcs:enable
+
+		return $staff_id && ABP_Bookings::get_staff_member( $staff_id ) ? $staff_id : 0;
+	}
+
 	public static function get_month() {
 		// phpcs:disable WordPress.Security.NonceVerification.Recommended
 		$year  = isset( $_GET['year'] ) ? absint( $_GET['year'] ) : 0;
@@ -29,7 +40,7 @@ class ABP_Ajax {
 
 		wp_send_json_success(
 			array(
-				'availability' => ABP_Bookings::get_month_availability( $year, $month, self::requested_duration() ),
+				'availability' => ABP_Bookings::get_month_availability( $year, $month, self::requested_duration(), self::requested_staff() ),
 			)
 		);
 	}
@@ -46,7 +57,7 @@ class ABP_Ajax {
 		wp_send_json_success(
 			array(
 				'date'  => $date,
-				'slots' => ABP_Bookings::get_available_slots( $date, self::requested_duration() ),
+				'slots' => ABP_Bookings::get_available_slots_for( $date, self::requested_duration(), isset( $_POST['staff_id'] ) ? absint( $_POST['staff_id'] ) : 0 ),
 			)
 		);
 	}
@@ -105,7 +116,11 @@ class ABP_Ajax {
 		}
 
 		$duration = absint( $_POST['duration_minutes'] ?? 30 );
-		if ( ! ABP_Bookings::is_slot_available( $date, sanitize_text_field( wp_unslash( $_POST['appointment_time'] ) ), $duration ) ) {
+		$staff_id = isset( $_POST['staff_id'] ) ? absint( $_POST['staff_id'] ) : 0;
+
+		$staff_slots = ABP_Bookings::get_available_slots_for( $date, $duration, $staff_id );
+		if ( ! in_array( sanitize_text_field( wp_unslash( $_POST['appointment_time'] ) ), $staff_slots, true )
+			|| ! ABP_Bookings::is_slot_available( $date, sanitize_text_field( wp_unslash( $_POST['appointment_time'] ) ), $duration ) ) {
 			wp_send_json_error( array( 'message' => __( 'Sorry, that time slot has just been taken or is outside opening hours. Please pick another time.', 'appointment-booking' ) ), 409 );
 		}
 

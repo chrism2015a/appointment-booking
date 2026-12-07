@@ -4,7 +4,7 @@ Tags: appointment, booking, scheduling, reservations
 Requires at least: 6.0
 Tested up to: 6.7
 Requires PHP: 7.4
-Stable tag: 1.8.1
+Stable tag: 1.9.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -20,6 +20,7 @@ Appointment Booking lets customers request appointments from your website and gi
 * Interactive booking calendar via the `[abp_booking_form]` shortcode — customers pick a service, pick a day, see the available times for that day, click a time, then fill in a booking form with the date and time already set
 * Days with no availability or outside opening hours are disabled on the calendar
 * Time slots respect business hours, slot length and existing bookings; taken slots are hidden
+* Optional staff selection — customers can pick a staff member when more than one is configured
 * Optional service dropdown, address fields and free-text message
 * AJAX submission with instant confirmation and an email confirmation to the customer
 * No account required — guests can book
@@ -27,6 +28,7 @@ Appointment Booking lets customers request appointments from your website and gi
 
 **Admin panel (staff)**
 
+* Staff management — staff members with their own working days and hours, plus a holidays list
 * Appointments list with search, status and date filters, plus pagination
 * Add appointments manually from the dashboard (e.g. phone bookings) with slot-conflict validation
 * Appointment detail screen to edit every field and change status (pending, confirmed, completed, cancelled, no show)
@@ -54,6 +56,12 @@ In four custom tables created by the plugin: `{prefix}abp_appointments`, `{prefi
 Yes. No user account is required.
 
 == Changelog ==
+= 1.9.0 =
+* Feature: Multiple staff members — add staff under Appointments → Staff with name, email, phone, role and hours.
+* Feature: Per-staff working days and working hours; slots and the calendar only offer days/times that staff member works.
+* Feature: Holidays — define closed dates (or date ranges) that block bookings for everyone; shown on the Staff page.
+* Feature: Staff member can be selected on the front-end booking form (optional step) and chosen on the admin new/edit appointment forms; appointments list shows who the appointment is with.
+* Feature: Customers can optionally skip staff selection ("Any available staff") when staff are configured.
 
 = 1.8.1 =
 * Fix: photo uploads rejected with "Only JPG, PNG, GIF and WEBP images are allowed" on servers that cannot determine the uploaded file's MIME type — the check now falls back to verifying the actual image contents

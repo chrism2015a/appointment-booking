@@ -84,7 +84,17 @@ $statuses = ABP_Bookings::STATUSES;
 							<?php echo esc_html( $row->customer_email ); ?><br />
 							<span class="abp-muted"><?php echo esc_html( $row->customer_phone ); ?></span>
 						</td>
-						<td><?php echo esc_html( $row->service ); ?></td>
+						<td>
+						<?php echo esc_html( $row->service ); ?>
+						<?php
+						if ( ! empty( $row->staff_id ) ) {
+							$abp_staff_member = ABP_Bookings::get_staff_member( $row->staff_id );
+							if ( $abp_staff_member ) {
+								echo '<br /><span class="abp-muted">' . esc_html( $abp_staff_member->name ) . '</span>';
+							}
+						}
+						?>
+					</td>
 						<td><?php echo esc_html( mysql2date( get_option( 'date_format' ), $row->appointment_date ) ); ?></td>
 						<td><?php echo esc_html( $row->appointment_time ); ?></td>
 						<td><span class="abp-status abp-status-<?php echo esc_attr( $row->status ); ?>"><?php echo esc_html( ucfirst( str_replace( '_', ' ', $row->status ) ) ); ?></span></td>
