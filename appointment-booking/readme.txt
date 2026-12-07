@@ -4,7 +4,7 @@ Tags: appointment, booking, scheduling, reservations
 Requires at least: 6.0
 Tested up to: 6.7
 Requires PHP: 7.4
-Stable tag: 1.6.0
+Stable tag: 1.6.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -54,6 +54,9 @@ In four custom tables created by the plugin: `{prefix}abp_appointments`, `{prefi
 Yes. No user account is required.
 
 == Changelog ==
+
+= 1.6.1 =
+* Fixed: fatal error ("critical error on this website") caused by invalid PHP syntax in the manual reminder-send handler introduced in 1.6.0
 
 = 1.6.0 =
 * Added: proper note editing — notes are editable inline in the admin panel (no more delete-and-retype)

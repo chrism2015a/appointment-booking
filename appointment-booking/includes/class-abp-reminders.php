@@ -64,10 +64,7 @@ class ABP_Reminders {
 		$counts = self::run();
 
 		$redirect = wp_get_referer() ?: admin_url( 'admin.php?page=abp-appointments' );
-		$redirect = add_query_arg(
-			'abp_reminders' => wp_json_encode( $counts ),
-			$redirect
-		);
+		$redirect = add_query_arg( 'abp_reminders', wp_json_encode( $counts ), $redirect );
 
 		wp_safe_redirect( $redirect );
 		exit;
