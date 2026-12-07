@@ -249,7 +249,6 @@ class ABP_Bookings {
 		global $wpdb;
 
 		$id = absint( $id );
-		self::delete_notes( $id );
 		self::delete_photos( $id );
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
@@ -449,13 +448,15 @@ class ABP_Bookings {
 	}
 
 	/* ---------------------------------------------------------------------
-	 * Notes
+	 * Customer notes (attached to a customer, not a single appointment)
 	 * ------------------------------------------------------------------- */
 
-	public static function add_note( $appointment_id, $note, $author_id = 0, $author_label = '' ) {
+	public static function add_note( $customer_email, $note, $author_id = 0, $author_label = '' ) {
 		global $wpdb;
 
-		if ( '' === trim( (string) $note ) ) {
+		$customer_email = sanitize_email( $customer_email );
+
+		if ( '' === trim( (string) $note ) || ! $customer_email ) {
 			return 0;
 		}
 
@@ -468,25 +469,25 @@ class ABP_Bookings {
 		$wpdb->insert(
 			$wpdb->prefix . 'abp_notes',
 			array(
-				'appointment_id' => absint( $appointment_id ),
+				'customer_email' => $customer_email,
 				'author_id'      => absint( $author_id ),
 				'author_label'   => sanitize_text_field( $author_label ),
 				'note'           => sanitize_textarea_field( $note ),
 				'created_at'     => current_time( 'mysql' ),
 			),
-			array( '%d', '%d', '%s', '%s', '%s' )
+			array( '%s', '%d', '%s', '%s', '%s' )
 		);
 
 		return (int) $wpdb->insert_id;
 	}
 
-	public static function get_notes( $appointment_id ) {
+	public static function get_notes( $customer_email ) {
 		global $wpdb;
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
 		return $wpdb->get_results(
 			$wpdb->prepare(
-				"SELECT * FROM {$wpdb->prefix}abp_notes WHERE appointment_id = %d ORDER BY created_at ASC", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-				absint( $appointment_id )
+				"SELECT * FROM {$wpdb->prefix}abp_notes WHERE customer_email = %s ORDER BY created_at ASC", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				sanitize_email( $customer_email )
 			)
 		);
 	}
@@ -497,10 +498,14 @@ class ABP_Bookings {
 		return (bool) $wpdb->delete( $wpdb->prefix . 'abp_notes', array( 'id' => absint( $note_id ) ), array( '%d' ) );
 	}
 
-	private static function delete_notes( $appointment_id ) {
+	public static function delete_notes_for_customer( $customer_email ) {
 		global $wpdb;
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
-		$wpdb->delete( $wpdb->prefix . 'abp_notes', array( 'appointment_id' => absint( $appointment_id ) ), array( '%d' ) );
+		return (bool) $wpdb->delete(
+			$wpdb->prefix . 'abp_notes',
+			array( 'customer_email' => sanitize_email( $customer_email ) ),
+			array( '%s' )
+		);
 	}
 
 	/* ---------------------------------------------------------------------
@@ -637,6 +642,14 @@ class ABP_Bookings {
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
 		return $wpdb->get_results( "SELECT * FROM {$wpdb->prefix}abp_contacts ORDER BY name ASC" );
+	}
+
+	public static function get_contact( $id ) {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		return $wpdb->get_row(
+			$wpdb->prepare( "SELECT * FROM {$wpdb->prefix}abp_contacts WHERE id = %d", absint( $id ) ) // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		);
 	}
 
 	public static function delete_contact( $id ) {

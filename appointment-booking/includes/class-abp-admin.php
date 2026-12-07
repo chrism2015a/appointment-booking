@@ -198,7 +198,7 @@ class ABP_Admin {
 			return;
 		}
 
-		$notes    = ABP_Bookings::get_notes( $id );
+		$notes    = ABP_Bookings::get_notes( $appointment->customer_email );
 		$photos   = ABP_Bookings::get_photos( $id );
 		$statuses = ABP_Bookings::STATUSES;
 
@@ -369,13 +369,15 @@ class ABP_Admin {
 		$private        = ! empty( $_POST['private_note'] );
 		// phpcs:enable
 
-		if ( $appointment_id && $note ) {
+		$appointment = $appointment_id ? ABP_Bookings::get_appointment( $appointment_id ) : null;
+
+		if ( $appointment && $note ) {
 			$label = $private
 				? get_current_user_id()
 					? wp_get_current_user()->display_name . ' ' . __( '(internal)', 'appointment-booking' )
 					: __( 'Internal note', 'appointment-booking' )
 				: '';
-			ABP_Bookings::add_note( $appointment_id, $note, get_current_user_id(), $label );
+			ABP_Bookings::add_note( $appointment->customer_email, $note, get_current_user_id(), $label );
 		}
 
 		self::redirect_back( 'abp-appointment', $appointment_id, __( 'Note added.', 'appointment-booking' ) );
@@ -472,6 +474,13 @@ class ABP_Admin {
 
 		// phpcs:disable WordPress.Security.NonceVerification.Missing
 		$id = isset( $_POST['contact_id'] ) ? absint( $_POST['contact_id'] ) : 0;
+
+		$contact = $id ? ABP_Bookings::get_contact( $id ) : null;
+
+		if ( $contact ) {
+			ABP_Bookings::delete_notes_for_customer( $contact->email );
+		}
+
 		ABP_Bookings::delete_contact( $id );
 		// phpcs:enable
 

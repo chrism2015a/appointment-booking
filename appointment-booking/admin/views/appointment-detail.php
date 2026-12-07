@@ -1,8 +1,8 @@
 <?php
 /**
- * Admin appointment detail view: edit fields, notes, photos.
+ * Admin appointment detail view: edit fields, customer notes, photos.
  *
- * Variables: $appointment, $notes, $photos, $statuses, $msg.
+ * Variables: $appointment, $notes (customer notes), $photos, $statuses, $msg.
  *
  * @package appointment-booking
  */
@@ -132,10 +132,16 @@ $detail_url = admin_url( 'admin.php?page=abp-appointment&id=' . (int) $appointme
 
 		<div class="abp-col-side">
 			<div class="abp-card">
-				<h2><?php esc_html_e( 'Notes', 'appointment-booking' ); ?></h2>
+				<h2><?php esc_html_e( 'Customer Notes', 'appointment-booking' ); ?></h2>
+				<p class="description">
+					<?php
+					/* translators: %s: customer email address */
+					echo esc_html( sprintf( __( 'Notes for %s — shown on every appointment for this customer.', 'appointment-booking' ), $appointment->customer_email ) );
+					?>
+				</p>
 
 				<?php if ( empty( $notes ) ) : ?>
-					<p class="abp-muted"><?php esc_html_e( 'No notes yet.', 'appointment-booking' ); ?></p>
+					<p class="abp-muted"><?php esc_html_e( 'No notes for this customer yet.', 'appointment-booking' ); ?></p>
 				<?php else : ?>
 					<ul class="abp-notes-list">
 						<?php foreach ( $notes as $note ) : ?>
@@ -163,7 +169,7 @@ $detail_url = admin_url( 'admin.php?page=abp-appointment&id=' . (int) $appointme
 					<input type="hidden" name="action" value="abp_add_note" />
 					<input type="hidden" name="appointment_id" value="<?php echo (int) $appointment->id; ?>" />
 					<p>
-						<textarea name="note" rows="3" class="large-text" placeholder="<?php esc_attr_e( 'Write a note…', 'appointment-booking' ); ?>" required></textarea>
+						<textarea name="note" rows="3" class="large-text" placeholder="<?php esc_attr_e( 'Write a note about this customer…', 'appointment-booking' ); ?>" required></textarea>
 					</p>
 					<p>
 						<label><input type="checkbox" name="private_note" value="1" /> <?php esc_html_e( 'Internal note (shown as internal)', 'appointment-booking' ); ?></label>

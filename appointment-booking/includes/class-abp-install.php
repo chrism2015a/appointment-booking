@@ -19,10 +19,76 @@ class ABP_Install {
 	}
 
 	public static function maybe_upgrade() {
-		if ( get_option( 'abp_db_version' ) !== ABP_DB_VERSION ) {
+		$installed = get_option( 'abp_db_version', '0' );
+
+		if ( $installed !== ABP_DB_VERSION ) {
 			self::create_tables();
 			update_option( 'abp_db_version', ABP_DB_VERSION );
 		}
+
+		if ( version_compare( $installed, '1.4.0', '<' ) ) {
+			self::upgrade_notes_to_customer();
+		}
+	}
+
+	/**
+	 * Migrate notes from appointment-specific to customer-specific.
+	 *
+	 * Rebuilds the notes table keyed by customer email and copies existing
+	 * notes over by looking up each appointment's customer email.
+	 */
+	private static function upgrade_notes_to_customer() {
+		global $wpdb;
+
+		$p       = $wpdb->prefix;
+		$old     = $wpdb->prefix . 'abp_notes';
+		$new     = $wpdb->prefix . 'abp_notes_new';
+		$charset = $wpdb->get_charset_collate();
+
+		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+		if ( ! $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $old ) ) ) {
+			return;
+		}
+
+		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+		$has_customer_col = $wpdb->get_var( $wpdb->prepare( 'SHOW COLUMNS FROM ' . $old . ' LIKE %s', 'customer_email' ) );
+
+		if ( $has_customer_col ) {
+			// Already migrated shape; just make sure the key exists.
+			// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+			$keyed = $wpdb->get_var( $wpdb->prepare( 'SHOW KEYS FROM ' . $old . ' WHERE Key_name = %s', 'customer_email' ) );
+			if ( ! $keyed ) {
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+				$wpdb->query( "ALTER TABLE {$old} ADD KEY customer_email (customer_email)" );
+			}
+			return;
+		}
+
+		// Old schema: build replacement table and copy via appointment lookup.
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$wpdb->query( "CREATE TABLE {$new} (
+			id BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
+			customer_email VARCHAR(190) NOT NULL,
+			author_id BIGINT(20) UNSIGNED NOT NULL DEFAULT 0,
+			author_label VARCHAR(190) DEFAULT '',
+			note TEXT NOT NULL,
+			created_at DATETIME NOT NULL,
+			PRIMARY KEY  (id),
+			KEY customer_email (customer_email)
+		) $charset;" );
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$wpdb->query(
+			"INSERT INTO {$new} (customer_email, author_id, author_label, note, created_at)
+			 SELECT a.customer_email, n.author_id, n.author_label, n.note, n.created_at
+			 FROM {$old} n
+			 INNER JOIN {$p}abp_appointments a ON a.id = n.appointment_id"
+		);
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$wpdb->query( "DROP TABLE {$old}" );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$wpdb->query( "RENAME TABLE {$new} TO {$old}" );
 	}
 
 	private static function create_tables() {
@@ -60,13 +126,13 @@ class ABP_Install {
 
 		$sql[] = "CREATE TABLE {$p}abp_notes (
 			id BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
-			appointment_id BIGINT(20) UNSIGNED NOT NULL,
+			customer_email VARCHAR(190) NOT NULL,
 			author_id BIGINT(20) UNSIGNED NOT NULL DEFAULT 0,
 			author_label VARCHAR(190) DEFAULT '',
 			note TEXT NOT NULL,
 			created_at DATETIME NOT NULL,
 			PRIMARY KEY  (id),
-			KEY appointment_id (appointment_id)
+			KEY customer_email (customer_email)
 		) $charset;";
 
 		$sql[] = "CREATE TABLE {$p}abp_photos (

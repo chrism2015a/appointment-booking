@@ -4,7 +4,7 @@ Tags: appointment, booking, scheduling, reservations
 Requires at least: 6.0
 Tested up to: 6.7
 Requires PHP: 7.4
-Stable tag: 1.3.0
+Stable tag: 1.4.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -30,7 +30,7 @@ Appointment Booking lets customers request appointments from your website and gi
 * Appointments list with search, status and date filters, plus pagination
 * Add appointments manually from the dashboard (e.g. phone bookings) with slot-conflict validation
 * Appointment detail screen to edit every field and change status (pending, confirmed, completed, cancelled, no show)
-* Save internal notes per appointment with author and timestamp
+* Customer notes: notes are attached to the customer, so they appear on every appointment for that person (with author and timestamp). Existing appointment notes are migrated automatically.
 * Upload and manage photos per appointment (JPG, PNG, GIF, WEBP) with captions
 * Contact directory: names, emails, phones and addresses are saved automatically as customers book
 * Settings page for services with per-service durations (e.g. "Haircut, 30"), default duration, notification email and business hours (opening/closing times, opening days, slot length)
@@ -54,6 +54,10 @@ In four custom tables created by the plugin: `{prefix}abp_appointments`, `{prefi
 Yes. No user account is required.
 
 == Changelog ==
+
+= 1.4.0 =
+* Changed: notes are now customer-specific instead of appointment-specific — every appointment for the same customer shows the same notes. Existing notes are migrated automatically on upgrade.
+* Notes are cleaned up only when a contact is deleted from the contact directory.
 
 = 1.3.0 =
 * New: services with individual durations (e.g. "Haircut, 30", "Full Head Colour, 90") configured in Settings.
