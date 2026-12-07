@@ -4,7 +4,7 @@ Tags: appointment, booking, scheduling, reservations
 Requires at least: 6.0
 Tested up to: 6.7
 Requires PHP: 7.4
-Stable tag: 1.8.0
+Stable tag: 1.8.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -54,6 +54,9 @@ In four custom tables created by the plugin: `{prefix}abp_appointments`, `{prefi
 Yes. No user account is required.
 
 == Changelog ==
+
+= 1.8.1 =
+* Fix: photo uploads rejected with "Only JPG, PNG, GIF and WEBP images are allowed" on servers that cannot determine the uploaded file's MIME type — the check now falls back to verifying the actual image contents
 
 = 1.8.0 =
 * New payment modes: no payment at booking, full payment at booking, deposit at booking, or pay after the appointment

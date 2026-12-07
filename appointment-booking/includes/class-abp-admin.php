@@ -437,9 +437,20 @@ class ABP_Admin {
 
 		$uploads = wp_upload_dir();
 		$check   = wp_check_filetype_and_ext( $_FILES['abp_photo']['tmp_name'], $_FILES['abp_photo']['name'] );
-		$types   = array( 'jpg|jpeg|image/jpeg', 'png|image/png', 'gif|image/gif', 'webp|image/webp' );
 
-		if ( ! in_array( $check['type'], $types, true ) ) {
+		// $check['type'] can be empty even for valid images when the server
+		// cannot determine the MIME type; in that case trust the extension
+		// and re-verify the actual file contents with getimagesize().
+		$ext_ok  = in_array( strtolower( (string) $check['ext'] ), array( 'jpg', 'jpeg', 'png', 'gif', 'webp' ), true );
+		$mime_ok = in_array( (string) $check['type'], array( 'image/jpeg', 'image/png', 'image/gif', 'image/webp' ), true );
+		$real_ok = false;
+		if ( $ext_ok && ! $mime_ok && is_readable( $_FILES['abp_photo']['tmp_name'] ) ) {
+			$info = @getimagesize( $_FILES['abp_photo']['tmp_name'] );
+			$real_ok = is_array( $info )
+				&& in_array( (int) $info[2], array( IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_GIF, IMAGETYPE_WEBP ), true );
+		}
+
+		if ( ! $mime_ok && ! $real_ok ) {
 			self::redirect_back( 'abp-appointment', $appointment_id, __( 'Only JPG, PNG, GIF and WEBP images are allowed.', 'appointment-booking' ) );
 		}
 
