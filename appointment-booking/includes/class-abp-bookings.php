@@ -814,6 +814,14 @@ class ABP_Bookings {
 		return is_array( $rows ) ? $rows : array();
 	}
 
+	/**
+	 * Deterministic accent colour for a staff member (for calendar chips).
+	 */
+	public static function staff_color( $staff_id ) {
+		$palette = array( '#2271b1', '#d63638', '#00a32a', '#986b44', '#8224e3', '#b32d2e', '#0073aa', '#dba617' );
+		return $palette[ absint( $staff_id ) % count( $palette ) ];
+	}
+
 	public static function get_staff_member( $id ) {
 		global $wpdb;
 

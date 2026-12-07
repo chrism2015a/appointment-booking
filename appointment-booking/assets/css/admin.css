@@ -144,3 +144,175 @@
 	padding: 0 6px;
 	font-size: 10px;
 }
+/* ------------------------------------------------------------------ */
+/* Appointment calendar                                                */
+/* ------------------------------------------------------------------ */
+
+.abp-cal-toolbar {
+display: flex;
+flex-wrap: wrap;
+align-items: center;
+justify-content: space-between;
+gap: 10px;
+margin: 14px 0;
+}
+
+.abp-cal-filters {
+display: flex;
+gap: 6px;
+align-items: center;
+}
+
+.abp-cal-nav {
+display: flex;
+gap: 8px;
+align-items: center;
+}
+
+.abp-cal-nav strong {
+font-size: 15px;
+min-width: 150px;
+text-align: center;
+}
+
+table.abp-cal-grid {
+table-layout: fixed;
+border-collapse: collapse;
+background: #fff;
+}
+
+table.abp-cal-grid th.abp-cal-dow {
+text-align: center;
+padding: 6px;
+}
+
+table.abp-cal-grid td.abp-cal-cell {
+width: 14.28%;
+height: 110px;
+vertical-align: top;
+padding: 4px 6px;
+border: 1px solid #dcdcde;
+position: relative;
+}
+
+td.abp-cal-cell.abp-cal-outside {
+background: #f6f7f7;
+color: #a7aaad;
+}
+
+td.abp-cal-cell.abp-cal-today {
+box-shadow: inset 0 0 0 2px #2271b1;
+}
+
+td.abp-cal-cell.abp-cal-past {
+background: #fafafa;
+}
+
+.abp-cal-daynum {
+font-weight: 600;
+display: inline-block;
+margin-bottom: 4px;
+}
+
+.abp-cal-holiday,
+.abp-cal-closed {
+display: block;
+font-size: 11px;
+color: #d63638;
+background: #fcf0f0;
+border-radius: 3px;
+padding: 2px 4px;
+text-align: center;
+}
+
+.abp-cal-chip {
+display: flex;
+gap: 4px;
+align-items: baseline;
+font-size: 11px;
+line-height: 1.3;
+text-decoration: none;
+border-left: 3px solid #2271b1;
+background: #f0f6fb;
+border-radius: 2px;
+padding: 2px 4px;
+margin-bottom: 3px;
+overflow: hidden;
+}
+
+.abp-cal-chip:hover {
+background: #e5f1f9;
+}
+
+.abp-cal-chip-time {
+font-weight: 600;
+white-space: nowrap;
+}
+
+.abp-cal-chip-name {
+white-space: nowrap;
+overflow: hidden;
+text-overflow: ellipsis;
+}
+
+.abp-cal-chip.abp-cal-status-pending {
+background: #fcf9e8;
+border-left-color: #dba617;
+}
+
+.abp-cal-add {
+position: absolute;
+right: 4px;
+bottom: 4px;
+width: 22px;
+height: 22px;
+line-height: 1;
+border: 1px dashed #2271b1;
+background: #fff;
+color: #2271b1;
+border-radius: 3px;
+cursor: pointer;
+font-size: 14px;
+}
+
+.abp-cal-add:hover {
+background: #f0f6fb;
+}
+
+/* Modal */
+
+.abp-cal-modal {
+position: fixed;
+inset: 0;
+z-index: 100000;
+}
+
+.abp-cal-modal[hidden] {
+display: none;
+}
+
+.abp-cal-modal-backdrop {
+position: absolute;
+inset: 0;
+background: rgba(0, 0, 0, 0.5);
+}
+
+.abp-cal-modal-dialog {
+position: relative;
+background: #fff;
+max-width: 560px;
+margin: 6vh auto;
+padding: 16px 24px 8px;
+border-radius: 4px;
+box-shadow: 0 4px 24px rgba(0, 0, 0, 0.25);
+max-height: 88vh;
+overflow: auto;
+}
+
+.abp-cal-modal-dialog h2 {
+margin-top: 0;
+}
+
+body.abp-cal-modal-open {
+overflow: hidden;
+}

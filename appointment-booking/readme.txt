@@ -4,7 +4,7 @@ Tags: appointment, booking, scheduling, reservations
 Requires at least: 6.0
 Tested up to: 6.7
 Requires PHP: 7.4
-Stable tag: 1.9.1
+Stable tag: 1.10.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -56,6 +56,11 @@ In four custom tables created by the plugin: `{prefix}abp_appointments`, `{prefi
 Yes. No user account is required.
 
 == Changelog ==
+= 1.10.0 =
+* New feature: admin **Appointment Calendar** (Appointments → Calendar) — month view of pending/confirmed appointments with staff colour coding and staff/status filters.
+* New feature: click the **+** on any future day to create an appointment straight from the calendar — a modal form with live, availability-checked time slots (respects business hours, staff working days and holidays).
+* Fixed: `assets/js/admin.js` was enqueued but missing from the plugin package; it is now included (photo media frame + calendar script).
+
 = 1.9.1 =
 * Fix: staff member selected on the appointment details page is now saved — `staff_id` was missing from the updatable-fields allow list in `ABP_Bookings::update_appointment()`, so the value was silently dropped.
 

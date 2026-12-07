@@ -97,6 +97,14 @@ class ABP_Admin {
 		);
 		add_submenu_page(
 			'abp-appointments',
+			__( 'Calendar', 'appointment-booking' ),
+			__( 'Calendar', 'appointment-booking' ),
+			'manage_options',
+			'abp-calendar',
+			array( __CLASS__, 'render_calendar_page' )
+		);
+		add_submenu_page(
+			'abp-appointments',
 			__( 'Staff', 'appointment-booking' ),
 			__( 'Staff', 'appointment-booking' ),
 			'manage_options',
@@ -132,9 +140,13 @@ class ABP_Admin {
 			'abp-admin',
 			'abpAdmin',
 			array(
-				'i18n' => array(
-					'mediaTitle' => __( 'Select or upload customer photo', 'appointment-booking' ),
-					'button'     => __( 'Use this photo', 'appointment-booking' ),
+				'ajaxUrl'    => admin_url( 'admin-ajax.php' ),
+				'i18n'       => array(
+					'mediaTitle'   => __( 'Select or upload customer photo', 'appointment-booking' ),
+					'button'       => __( 'Use this photo', 'appointment-booking' ),
+					'loadingSlots' => __( 'Loading…', 'appointment-booking' ),
+					'noSlots'      => __( 'No available times', 'appointment-booking' ),
+					'error'        => __( 'Error loading times', 'appointment-booking' ),
 				),
 			)
 		);
@@ -265,6 +277,7 @@ class ABP_Admin {
 			'customer_email'   => sanitize_email( wp_unslash( $_POST['customer_email'] ?? '' ) ),
 			'customer_phone'   => sanitize_text_field( wp_unslash( $_POST['customer_phone'] ?? '' ) ),
 			'service'          => sanitize_text_field( wp_unslash( $_POST['service'] ?? '' ) ),
+			'staff_id'         => absint( $_POST['staff_id'] ?? 0 ),
 			'appointment_date' => sanitize_text_field( wp_unslash( $_POST['appointment_date'] ?? '' ) ),
 			'appointment_time' => sanitize_text_field( wp_unslash( $_POST['appointment_time'] ?? '' ) ),
 			'duration_minutes' => absint( $_POST['duration_minutes'] ?? 30 ),
@@ -307,6 +320,20 @@ class ABP_Admin {
 
 		if ( ! $id ) {
 			wp_safe_redirect( add_query_arg( 'err', rawurlencode( __( 'Could not save the appointment. Please try again.', 'appointment-booking' ) ), $back_url ) );
+			exit;
+		}
+
+		$from_calendar = isset( $_POST['from_calendar'] ) && '1' === $_POST['from_calendar'];
+		if ( $from_calendar ) {
+			$args = array( 'page' => 'abp-calendar', 'msg' => __( 'Appointment added.', 'appointment-booking' ) );
+			if ( ! empty( $_POST['appointment_date'] ) ) {
+				$ts = strtotime( $_POST['appointment_date'] );
+				if ( $ts ) {
+					$args['month'] = (int) gmdate( 'n', $ts );
+					$args['year']  = (int) gmdate( 'Y', $ts );
+				}
+			}
+			wp_safe_redirect( add_query_arg( $args, admin_url( 'admin.php' ) ) );
 			exit;
 		}
 
@@ -635,6 +662,84 @@ class ABP_Admin {
 		// phpcs:enable
 
 		self::redirect_back( 'abp-settings', 0, __( 'Settings saved.', 'appointment-booking' ) );
+	}
+
+	public static function render_calendar_page() {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'You do not have permission to do that.', 'appointment-booking' ) );
+		}
+
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended
+		$month = isset( $_GET['month'] ) ? absint( $_GET['month'] ) : (int) current_time( 'n' );
+		$year  = isset( $_GET['year'] ) ? absint( $_GET['year'] ) : (int) current_time( 'Y' );
+		$staff_filter  = isset( $_GET['staff_id'] ) ? absint( $_GET['staff_id'] ) : 0;
+		$status_filter = isset( $_GET['status'] ) ? sanitize_key( wp_unslash( $_GET['status'] ) ) : '';
+		// phpcs:enable
+
+		$month = max( 1, min( 12, $month ) );
+		$year  = max( 2000, min( 2100, $year ) );
+
+		// Build month grid.
+		$first      = mktime( 12, 0, 0, $month, 1, $year );
+		$days_in    = (int) gmdate( 't', $first );
+		$start_dow  = (int) gmdate( 'w', $first ); // 0 = Sunday
+		$today      = current_time( 'Y-m-d' );
+
+		$weeks = array();
+		$week  = array();
+		for ( $i = 0; $i < $start_dow; $i++ ) {
+			$prev = mktime( 12, 0, 0, $month, 1 - $start_dow + $i, $year );
+			$week[] = array( 'date' => gmdate( 'Y-m-d', $prev ), 'in_month' => false );
+		}
+		for ( $day = 1; $day <= $days_in; $day++ ) {
+			$date = sprintf( '%04d-%02d-%02d', $year, $month, $day );
+			$week[] = array( 'date' => $date, 'in_month' => true );
+			if ( count( $week ) === 7 ) {
+				$weeks[] = $week;
+				$week = array();
+			}
+		}
+		if ( $week ) {
+			while ( count( $week ) < 7 ) {
+				$next = mktime( 12, 0, 0, $month, $days_in + ( 7 - count( $week ) ) + 1, $year );
+				$week[] = array( 'date' => gmdate( 'Y-m-d', $next ), 'in_month' => false );
+			}
+			$weeks[] = $week;
+		}
+
+		// Fetch appointments in range (active statuses unless filtering).
+		$statuses = in_array( $status_filter, ABP_Bookings::STATUSES, true ) ? array( $status_filter ) : array( 'pending', 'confirmed' );
+		$placeholders = implode( ',', array_fill( 0, count( $statuses ), '%s' ) );
+		$start_date = sprintf( '%04d-%02d-01', $year, $month );
+		$end_date   = sprintf( '%04d-%02d-%02d', $year, $month, $days_in );
+
+		global $wpdb;
+		$sql = "SELECT * FROM {$wpdb->prefix}abp_appointments WHERE appointment_date BETWEEN %s AND %s AND status IN ($placeholders)";
+		$params = array_merge( array( $start_date, $end_date ), $statuses );
+		if ( $staff_filter ) {
+			$sql .= ' AND staff_id = %d';
+			$params[] = $staff_filter;
+		}
+		$sql .= ' ORDER BY appointment_time ASC';
+
+		$rows = $wpdb->get_results( $wpdb->prepare( $sql, $params ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+
+		$by_date = array();
+		foreach ( (array) $rows as $row ) {
+			$by_date[ $row->appointment_date ][] = $row;
+		}
+
+		$calendar = array(
+			'year'  => $year,
+			'month' => $month,
+			'weeks' => $weeks,
+			'appointments' => $by_date,
+		);
+
+		$staff    = ABP_Bookings::get_staff( false );
+		$services = ABP_Bookings::get_services();
+
+		include ABP_PLUGIN_DIR . 'admin/views/appointments-calendar.php';
 	}
 
 	public static function render_staff_page() {
