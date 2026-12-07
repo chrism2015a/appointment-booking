@@ -169,12 +169,31 @@ $auto_shortcode = sprintf( '[abp_booking_form%s%s]', $services ? ' services="' .
 <?php else : ?>
 <table class="form-table" role="presentation">
 	<tr>
-		<th scope="row"><?php esc_html_e( 'Enable payments', 'appointment-booking' ); ?></th>
+		<th scope="row"><?php esc_html_e( 'When should customers pay?', 'appointment-booking' ); ?></th>
 		<td>
-			<label>
-				<input type="checkbox" name="abp_payments_enabled" value="1" <?php checked( ! empty( $payments['enabled'] ) ); ?> />
-				<?php esc_html_e( 'Require payment for services that have a price', 'appointment-booking' ); ?>
+			<label style="display:block;margin-bottom:6px;">
+				<input type="radio" name="abp_payment_mode" value="none" <?php checked( 'none', $payments['mode'] ); ?> />
+				<?php esc_html_e( 'No payment — bookings are free / paid off the system', 'appointment-booking' ); ?>
 			</label>
+			<label style="display:block;margin-bottom:6px;">
+				<input type="radio" name="abp_payment_mode" value="full" <?php checked( 'full', $payments['mode'] ); ?> />
+				<?php esc_html_e( 'Full payment at booking — pay at WooCommerce checkout', 'appointment-booking' ); ?>
+			</label>
+			<label style="display:block;margin-bottom:6px;">
+				<input type="radio" name="abp_payment_mode" value="deposit" <?php checked( 'deposit', $payments['mode'] ); ?> />
+				<?php esc_html_e( 'Deposit at booking, balance later', 'appointment-booking' ); ?>
+			</label>
+			<label style="display:block;margin-bottom:6px;">
+				<input type="radio" name="abp_payment_mode" value="after" <?php checked( 'after', $payments['mode'] ); ?> />
+				<?php esc_html_e( 'Pay after the appointment — emailed payment link', 'appointment-booking' ); ?>
+			</label>
+			<p>
+				<label>
+					<?php esc_html_e( 'Deposit amount (% of price):', 'appointment-booking' ); ?>
+					<input type="number" name="abp_deposit_percent" value="<?php echo (int) $payments['deposit_percent']; ?>" min="1" max="100" style="width:70px;" /> %
+				</label>
+			</p>
+			<p class="description"><?php esc_html_e( 'For "Pay after the appointment", the customer receives a payment link by email immediately after booking and in their reminders. Deposits confirm the booking; when you collect the balance, mark the WooCommerce order complete and the payment status updates automatically.', 'appointment-booking' ); ?></p>
 		</td>
 	</tr>
 	<tr>

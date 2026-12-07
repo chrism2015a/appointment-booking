@@ -4,7 +4,7 @@ Tags: appointment, booking, scheduling, reservations
 Requires at least: 6.0
 Tested up to: 6.7
 Requires PHP: 7.4
-Stable tag: 1.7.0
+Stable tag: 1.8.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -54,6 +54,13 @@ In four custom tables created by the plugin: `{prefix}abp_appointments`, `{prefi
 Yes. No user account is required.
 
 == Changelog ==
+
+= 1.8.0 =
+* New payment modes: no payment at booking, full payment at booking, deposit at booking, or pay after the appointment
+* Deposit mode: charge a configurable percentage at booking; the booking is confirmed once the deposit is paid and shows "Deposit paid" until the balance is collected
+* Pay-after mode: customers book without paying and receive a WooCommerce payment link by email (booking confirmation and reminders)
+* Marking the WooCommerce order complete automatically updates a deposit booking's payment status to paid
+* Payment mode and deposit percentage configured under Settings → Payments
 
 = 1.7.0 =
 * New: WooCommerce payments — link services to WooCommerce products (per-service or a default product), customers are redirected to WooCommerce checkout after booking, and the appointment is confirmed automatically when payment completes

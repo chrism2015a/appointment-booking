@@ -576,10 +576,16 @@ class ABP_Admin {
 		update_option( 'abp_reminders', $reminders );
 	
 		// Payments (WooCommerce).
+		$mode = in_array( $_POST['abp_payment_mode'] ?? 'none', array( 'none', 'full', 'deposit', 'after' ), true )
+			? sanitize_key( wp_unslash( $_POST['abp_payment_mode'] ) )
+			: 'none';
+
 		update_option(
 			'abp_payments',
 			array(
-				'enabled'         => empty( $_POST['abp_payments_enabled'] ) ? 0 : 1,
+				'enabled'         => 'none' === $mode ? 0 : 1,
+				'mode'            => $mode,
+				'deposit_percent' => max( 1, min( 100, absint( $_POST['abp_deposit_percent'] ?? 25 ) ) ),
 				'default_product' => absint( $_POST['abp_default_product'] ?? 0 ),
 			)
 		);

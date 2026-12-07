@@ -242,6 +242,8 @@ $detail_url = admin_url( 'admin.php?page=abp-appointment&id=' . (int) $appointme
 				<strong><?php esc_html_e( 'Status:', 'appointment-booking' ); ?></strong>
 <?php if ( 'paid' === $abp_pay_status ) : ?>
 					<span class="abp-status abp-status-confirmed"><?php esc_html_e( 'Paid', 'appointment-booking' ); ?></span>
+<?php elseif ( 'deposit_paid' === $abp_pay_status ) : ?>
+					<span class="abp-status abp-status-pending"><?php esc_html_e( 'Deposit paid — balance outstanding', 'appointment-booking' ); ?></span>
 <?php elseif ( 'pending' === $abp_pay_status ) : ?>
 					<span class="abp-status abp-status-pending"><?php esc_html_e( 'Awaiting payment', 'appointment-booking' ); ?></span>
 <?php elseif ( 'refunded' === $abp_pay_status ) : ?>
@@ -251,6 +253,13 @@ $detail_url = admin_url( 'admin.php?page=abp-appointment&id=' . (int) $appointme
 <?php endif; ?>
 			</p>
 <?php
+		$abp_after_link = ABP_Payments::get_after_payment_link( $appointment );
+		if ( $abp_after_link ) : ?>
+			<p>
+				<a class="button" href="<?php echo esc_url( $abp_after_link ); ?>" target="_blank"><?php esc_html_e( 'Open payment link', 'appointment-booking' ); ?></a>
+			</p>
+<?php
+		endif;
 		$abp_order = ABP_Payments::get_order_for_appointment( $appointment->id );
 		if ( $abp_order ) : ?>
 			<p>

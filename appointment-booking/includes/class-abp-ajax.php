@@ -115,6 +115,21 @@ class ABP_Ajax {
 			wp_send_json_error( array( 'message' => __( 'Could not save your booking. Please try again.', 'appointment-booking' ) ), 500 );
 		}
 
+		// 'after' mode: no payment at booking; the pay link is emailed later.
+		if ( 'after' === ABP_Payments::get_mode( $service ) ) {
+			self::send_customer_confirmation( $id );
+			wp_send_json_success(
+				array(
+					'id'      => $id,
+					'message' => sprintf(
+						/* translators: %d: appointment id */
+						__( 'Thank you! Your appointment (#%d) is booked. You will receive an email with a payment link for your appointment.', 'appointment-booking' ),
+						$id
+					),
+				)
+			);
+		}
+
 		// WooCommerce payment: create an order and send the customer to checkout.
 		if ( ABP_Payments::booking_requires_payment( $service ) ) {
 			$appointment = ABP_Bookings::get_appointment( $id );
@@ -186,6 +201,15 @@ class ABP_Ajax {
 			$appointment->appointment_time,
 			$appointment->id
 		);
+
+		$pay_link = ABP_Payments::get_after_payment_link( $appointment );
+		if ( $pay_link ) {
+			$message .= sprintf(
+				/* translators: %s: payment link */
+				__( "\n\nPay for your appointment here:\n%s", 'appointment-booking' ),
+				$pay_link
+			);
+		}
 
 		wp_mail( $appointment->customer_email, $subject, $message );
 	}

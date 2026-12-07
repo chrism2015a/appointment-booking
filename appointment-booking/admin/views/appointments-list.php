@@ -93,7 +93,9 @@ $statuses = ABP_Bookings::STATUSES;
 							$pay = $row->payment_status ?? '';
 							if ( 'paid' === $pay ) : ?>
 								<span class="abp-status abp-status-confirmed"><?php esc_html_e( 'Paid', 'appointment-booking' ); ?></span>
-							<?php elseif ( 'pending' === $pay ) : ?>
+							<?php elseif ( 'deposit_paid' === $pay ) : ?>
+						<span class="abp-status abp-status-pending"><?php esc_html_e( 'Deposit paid', 'appointment-booking' ); ?></span>
+					<?php elseif ( 'pending' === $pay ) : ?>
 								<span class="abp-status abp-status-pending"><?php esc_html_e( 'Awaiting payment', 'appointment-booking' ); ?></span>
 							<?php elseif ( 'refunded' === $pay ) : ?>
 								<span class="abp-status abp-status-cancelled"><?php esc_html_e( 'Refunded', 'appointment-booking' ); ?></span>

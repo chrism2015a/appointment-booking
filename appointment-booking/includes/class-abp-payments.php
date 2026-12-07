@@ -22,8 +22,10 @@ class ABP_Payments {
 
 	public static function settings() {
 		$defaults = array(
-			'enabled'        => 0,
-			'require_payment' => 0,
+			'enabled'          => 0,
+			'mode'             => 'full',
+			'deposit_percent' => 25,
+			'after_hours'      => 0,
 			'default_product' => 0,
 		);
 		return wp_parse_args( (array) get_option( 'abp_payments', array() ), $defaults );
@@ -75,11 +77,41 @@ class ABP_Payments {
 		}
 
 		$settings = self::settings();
-		if ( empty( $settings['enabled'] ) ) {
+		if ( empty( $settings['enabled'] ) || 'none' === $settings['mode'] ) {
 			return false;
 		}
 
 		return self::get_price( $service_name, self::get_product_for_service( $service_name ) ) > 0;
+	}
+
+	/**
+	 * The active payment mode: none, deposit, full, or after.
+	 */
+	public static function get_mode( $service_name = '' ) {
+		if ( ! self::is_woocommerce_active() || ! self::booking_requires_payment( $service_name ) ) {
+			return 'none';
+		}
+
+		$mode = self::settings()['mode'];
+		return in_array( $mode, array( 'deposit', 'full', 'after' ), true ) ? $mode : 'full';
+	}
+
+	/**
+	 * Amount to charge now for a service, based on the payment mode.
+	 * 'after' mode charges nothing at booking time.
+	 */
+	public static function get_charge_now( $service_name ) {
+		$mode = self::get_mode( $service_name );
+		$price = self::get_price( $service_name, self::get_product_for_service( $service_name ) );
+
+		if ( 'deposit' === $mode ) {
+			$percent = max( 1, min( 100, (int) self::settings()['deposit_percent'] ) );
+			return round( $price * $percent / 100, 2 );
+		}
+
+		// 'full' and 'after' both charge the full amount; 'after' just does
+		// it later (the order is created lazily when the link is sent).
+		return in_array( $mode, array( 'full', 'after' ), true ) ? $price : 0.0;
 	}
 
 	/**
@@ -116,11 +148,22 @@ class ABP_Payments {
 			return 0;
 		}
 
+		// Amount charged now: full price, deposit share, or (for 'after'
+		// mode) the order is still created up front but payment happens later.
+		$mode = self::get_mode( $appointment->service );
+		$charge = self::get_charge_now( $appointment->service );
+
 		$item = new WC_Order_Item_Product();
 		$item->set_product( $product );
 		$item->set_quantity( 1 );
-		$item->set_total( wc_price( $price ) );
+		$item->set_subtotal( $price );
+		$item->set_total( wc_price( $charge ) );
 		$order->add_item( $item );
+
+		if ( 'deposit' === $mode && $charge < $price ) {
+			$order->update_meta_data( '_abp_deposit_mode', 1 );
+			$order->update_meta_data( '_abp_deposit_percent', (int) self::settings()['deposit_percent'] );
+		}
 
 		// Customer details.
 		$order->set_billing_email( $appointment->customer_email );
@@ -199,14 +242,42 @@ class ABP_Payments {
 		}
 
 		$appointment = ABP_Bookings::get_appointment( $appointment_id );
-		if ( $appointment && 'pending' === $appointment->status ) {
+		if ( ! $appointment || 'pending' !== $appointment->status ) {
+			return;
+		}
+
+		$is_deposit_order = (bool) $order->get_meta( '_abp_deposit_mode' );
+
+		ABP_Bookings::update_appointment(
+			$appointment_id,
+			array(
+				'status'           => 'confirmed',
+				'payment_status'   => $is_deposit_order ? 'deposit_paid' : 'paid',
+				'payment_order_id' => $order_id,
+			)
+		);
+	}
+
+	/**
+	 * Mark a deposit booking's balance as paid (e.g. when the store admin
+	 * completes the order after collecting the remainder in person).
+	 */
+	public static function maybe_mark_balance_paid( $order_id ) {
+		$order = wc_get_order( $order_id );
+		if ( ! $order ) {
+			return;
+		}
+
+		$appointment_id = (int) $order->get_meta( self::META_APPOINTMENT_ID );
+		if ( ! $appointment_id ) {
+			return;
+		}
+
+		$appointment = ABP_Bookings::get_appointment( $appointment_id );
+		if ( $appointment && 'deposit_paid' === $appointment->payment_status ) {
 			ABP_Bookings::update_appointment(
 				$appointment_id,
-				array(
-					'status'             => 'confirmed',
-					'payment_status'     => 'paid',
-					'payment_order_id'   => $order_id,
-				)
+				array( 'payment_status' => 'paid' )
 			);
 		}
 	}
@@ -238,6 +309,38 @@ class ABP_Payments {
 	}
 
 	/**
+	 * Create (if needed) and return the pay link for an appointment whose
+	 * payment mode is 'after'. Returns '' when not applicable or paid.
+	 */
+	public static function get_after_payment_link( $appointment ) {
+		if ( 'after' !== self::get_mode( $appointment->service ) ) {
+			return '';
+		}
+
+		if ( ! empty( $appointment->payment_status ) && in_array( $appointment->payment_status, array( 'paid', 'deposit_paid' ), true ) ) {
+			return '';
+		}
+
+		$order = self::get_order_for_appointment( $appointment->id );
+		if ( ! $order ) {
+			$order_id = self::create_order( $appointment );
+			if ( ! $order_id ) {
+				return '';
+			}
+			ABP_Bookings::update_appointment(
+				$appointment->id,
+				array(
+					'payment_status'   => 'pending',
+					'payment_order_id' => $order_id,
+				)
+			);
+			$order = wc_get_order( $order_id );
+		}
+
+		return $order ? $order->get_checkout_payment_url() : '';
+	}
+
+	/**
 	 * Register WooCommerce webhook-style handlers.
 	 */
 	public static function init_hooks() {
@@ -248,5 +351,6 @@ class ABP_Payments {
 		add_action( 'woocommerce_order_status_pending_to_processing', array( __CLASS__, 'confirm_appointment' ) );
 		add_action( 'woocommerce_order_status_pending_to_completed', array( __CLASS__, 'confirm_appointment' ) );
 		add_action( 'woocommerce_order_status_refunded', array( __CLASS__, 'cancel_appointment' ) );
+		add_action( 'woocommerce_order_status_completed', array( __CLASS__, 'maybe_mark_balance_paid' ) );
 	}
 }

@@ -124,6 +124,22 @@ class ABP_Reminders {
 		);
 	}
 
+	/**
+	 * Payment-link suffix for message bodies ('' when not applicable).
+	 */
+	public static function payment_link_suffix( $appointment ) {
+		$pay_link = ABP_Payments::get_after_payment_link( $appointment );
+		if ( ! $pay_link ) {
+			return '';
+		}
+
+		return sprintf(
+			/* translators: %s: payment link */
+			__( "\n\nPay for your appointment here:\n%s", 'appointment-booking' ),
+			$pay_link
+		);
+	}
+
 	public static function send_email_reminder( $appointment ) {
 		if ( empty( $appointment->customer_email ) ) {
 			return false;
@@ -144,6 +160,8 @@ class ABP_Reminders {
 			) . "\n\n" .
 			get_bloginfo( 'name' );
 
+		$message .= self::payment_link_suffix( $appointment );
+
 		return (bool) wp_mail( $appointment->customer_email, $subject, $message );
 	}
 
@@ -159,7 +177,7 @@ class ABP_Reminders {
 			array(
 				$appointment->customer_name,
 				$appointment->customer_phone,
-				self::build_message( $appointment ),
+				self::build_message( $appointment ) . self::payment_link_suffix( $appointment ),
 				$appointment->service,
 				$appointment->appointment_date,
 				$appointment->appointment_time,
