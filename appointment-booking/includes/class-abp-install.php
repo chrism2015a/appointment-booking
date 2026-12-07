@@ -16,6 +16,9 @@ class ABP_Install {
 
 	public static function deactivate() {
 		flush_rewrite_rules();
+		if ( class_exists( 'ABP_Reminders' ) ) {
+			ABP_Reminders::unschedule();
+		}
 	}
 
 	public static function maybe_upgrade() {
@@ -32,6 +35,40 @@ class ABP_Install {
 
 		if ( version_compare( $installed, '1.5.0', '<' ) ) {
 			self::upgrade_photos_to_customer();
+		}
+
+		if ( version_compare( $installed, '1.6.0', '<' ) ) {
+			self::upgrade_v160();
+		}
+	}
+
+	/**
+	 * v1.6.0: add reminder tracking to appointments and a
+	 * view_token column to contacts (used by the front-end
+	 * "My Appointments" shortcode).
+	 */
+	private static function upgrade_v160() {
+		global $wpdb;
+
+		$p = $wpdb->prefix;
+
+		foreach ( array( 'reminder_email_sent' => 'DATETIME NULL', 'reminder_sms_sent' => 'DATETIME NULL' ) as $col_name => $col_def ) {
+			// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+			$col = $wpdb->get_var( $wpdb->prepare( 'SHOW COLUMNS FROM ' . $p . 'abp_appointments LIKE %s', $col_name ) );
+			if ( ! $col ) {
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+				$wpdb->query( "ALTER TABLE {$p}abp_appointments ADD {$col_name} {$col_def}" );
+			}
+		}
+
+		$col = $wpdb->get_var(
+			$wpdb->prepare( 'SHOW COLUMNS FROM ' . $p . 'abp_contacts LIKE %s', 'view_token' ) // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+		);
+		if ( ! $col ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$wpdb->query( "ALTER TABLE {$p}abp_contacts ADD view_token VARCHAR(64) DEFAULT ''" );
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$wpdb->query( "UPDATE {$p}abp_contacts SET view_token = '' WHERE view_token IS NULL" );
 		}
 	}
 
@@ -182,6 +219,8 @@ class ABP_Install {
 			postal_code VARCHAR(32) DEFAULT '',
 			country VARCHAR(100) DEFAULT '',
 			message TEXT,
+			reminder_email_sent DATETIME NULL,
+			reminder_sms_sent DATETIME NULL,
 			created_at DATETIME NOT NULL,
 			updated_at DATETIME NOT NULL,
 			PRIMARY KEY  (id),
@@ -226,6 +265,7 @@ class ABP_Install {
 			postal_code VARCHAR(32) DEFAULT '',
 			country VARCHAR(100) DEFAULT '',
 			notes TEXT,
+			view_token VARCHAR(64) DEFAULT '',
 			created_at DATETIME NOT NULL,
 			updated_at DATETIME NOT NULL,
 			PRIMARY KEY  (id),

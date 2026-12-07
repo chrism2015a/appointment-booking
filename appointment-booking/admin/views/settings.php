@@ -2,7 +2,7 @@
 /**
  * Admin settings view.
  *
- * Variables: $services (array), $duration (int), $notify (string), $shortcodes (string), $msg, $hours (array).
+ * Variables: $services (array), $duration (int), $notify (string), $shortcodes (string), $msg, $hours (array), $reminders (array).
  *
  * @package appointment-booking
  */
@@ -94,7 +94,76 @@ $auto_shortcode = sprintf( '[abp_booking_form%s%s]', $services ? ' services="' .
 			</tr>
 		</table>
 
-		<h2><?php esc_html_e( 'Shortcode', 'appointment-booking' ); ?></h2>
+		                <h2><?php esc_html_e( 'Reminders', 'appointment-booking' ); ?></h2>
+                <p class="description">
+                        <?php esc_html_e( 'Confirmed appointments are reminded automatically. A daily background job checks for appointments starting soon and sends the reminder once.', 'appointment-booking' ); ?>
+                </p>
+
+                <table class="form-table" role="presentation">
+                        <tr>
+                                <th scope="row"><?php esc_html_e( 'Email reminders', 'appointment-booking' ); ?></th>
+                                <td>
+                                        <label>
+                                                <input type="checkbox" name="abp_reminder_email" value="1" <?php checked( ! empty( $reminders['email_enabled'] ) ); ?> />
+                                                <?php esc_html_e( 'Send email reminders before confirmed appointments', 'appointment-booking' ); ?>
+                                        </label>
+                                        <p class="description">
+                                                <?php esc_html_e( 'Send how far in advance?', 'appointment-booking' ); ?>
+                                                <input type="number" name="abp_reminder_email_hours" min="1" max="168" value="<?php echo (int) $reminders['email_hours']; ?>" style="width:70px;" /> <?php esc_html_e( 'hours before', 'appointment-booking' ); ?>
+                                        </p>
+                                </td>
+                        </tr>
+                        <tr>
+                                <th scope="row"><?php esc_html_e( 'SMS / WhatsApp reminders', 'appointment-booking' ); ?></th>
+                                <td>
+                                        <label>
+                                                <input type="checkbox" name="abp_reminder_sms" value="1" <?php checked( ! empty( $reminders['sms_enabled'] ) ); ?> />
+                                                <?php esc_html_e( 'Send SMS/WhatsApp reminders before confirmed appointments', 'appointment-booking' ); ?>
+                                        </label>
+                                        <p class="description">
+                                                <?php esc_html_e( 'Send how far in advance?', 'appointment-booking' ); ?>
+                                                <input type="number" name="abp_reminder_sms_hours" min="1" max="168" value="<?php echo (int) $reminders['sms_hours']; ?>" style="width:70px;" /> <?php esc_html_e( 'hours before', 'appointment-booking' ); ?>
+                                        </p>
+                                </td>
+                        </tr>
+                        <tr>
+                                <th scope="row"><label for="abp-sms-endpoint"><?php esc_html_e( 'SMS/WhatsApp gateway URL', 'appointment-booking' ); ?></label></th>
+                                <td>
+                                        <input type="url" id="abp-sms-endpoint" name="abp_sms_endpoint" value="<?php echo esc_attr( $reminders['sms_endpoint'] ); ?>" class="large-text code" placeholder="https://api.your-gateway.com/send" />
+                                        <p class="description">
+                                                <?php esc_html_e( 'Any gateway that can send SMS/WhatsApp over HTTP (e.g. Twilio, MessageBird, Vonage, or a WhatsApp Business API relay). The plugin sends the customer phone number and message text. Supports placeholders in the URL: {phone}, {message}.', 'appointment-booking' ); ?>
+                                        </p>
+                                </td>
+                        </tr>
+                        <tr>
+                                <th scope="row"><?php esc_html_e( 'Gateway request format', 'appointment-booking' ); ?></th>
+                                <td>
+                                        <p>
+                                                <label style="margin-right:14px;">
+                                                        <input type="radio" name="abp_sms_method" value="post" <?php checked( 'post' === $reminders['sms_method'] ); ?> /> <?php esc_html_e( 'POST JSON', 'appointment-booking' ); ?>
+                                                </label>
+                                                <label>
+                                                        <input type="radio" name="abp_sms_method" value="get" <?php checked( 'get' === $reminders['sms_method'] ); ?> /> <?php esc_html_e( 'GET (URL placeholders)', 'appointment-booking' ); ?>
+                                                </label>
+                                        </p>
+                                        <?php if ( 'post' === $reminders['sms_method'] ) : ?>
+                                                <p class="description">
+                                                        <?php esc_html_e( 'JSON body fields:', 'appointment-booking' ); ?>
+                                                        <?php esc_html_e( 'phone field', 'appointment-booking' ); ?>
+                                                        <input type="text" name="abp_sms_phone_field" value="<?php echo esc_attr( $reminders['sms_phone_field'] ); ?>" style="width:110px;" />
+                                                        <?php esc_html_e( 'message field', 'appointment-booking' ); ?>
+                                                        <input type="text" name="abp_sms_text_field" value="<?php echo esc_attr( $reminders['sms_text_field'] ); ?>" style="width:110px;" />
+                                                </p>
+                                        <?php endif; ?>
+                                        <p>
+                                                <?php esc_html_e( 'Optional Bearer token (sent as Authorization header for POST):', 'appointment-booking' ); ?>
+                                                <input type="text" name="abp_sms_token" value="<?php echo esc_attr( $reminders['sms_token'] ); ?>" class="regular-text" autocomplete="off" />
+                                        </p>
+                                </td>
+                        </tr>
+                </table>
+
+                <h2><?php esc_html_e( 'Shortcode', 'appointment-booking' ); ?></h2>
 		<p><?php esc_html_e( 'Add the booking form to any page or post with this shortcode:', 'appointment-booking' ); ?></p>
 		<p><input type="text" readonly="readonly" class="large-text code" value="<?php echo esc_attr( $auto_shortcode ); ?>" onclick="this.select();" /></p>
 

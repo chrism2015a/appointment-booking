@@ -10,7 +10,75 @@ class ABP_Shortcode {
 
 	public static function init() {
 		add_shortcode( 'abp_booking_form', array( __CLASS__, 'render' ) );
+		add_shortcode( 'abp_my_appointments', array( __CLASS__, 'render_my_appointments' ) );
 		add_action( 'wp_enqueue_scripts', array( __CLASS__, 'register_assets' ) );
+	}
+
+	/**
+	 * [abp_my_appointments] — customers view their own appointments.
+	 *
+	 * Customers authenticate without an account: enter their email and a
+	 * private link (?abp_view=token) is emailed to them, which opens the
+	 * page showing all their appointments.
+	 */
+	public static function render_my_appointments( $atts ) {
+		$atts = shortcode_atts(
+			array(
+				'title' => __( 'My Appointments', 'appointment-booking' ),
+			),
+			$atts,
+			'abp_my_appointments'
+		);
+
+		wp_enqueue_style( 'abp-frontend' );
+
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended
+		$view_token = isset( $_GET['abp_view'] ) ? sanitize_text_field( wp_unslash( $_GET['abp_view'] ) ) : '';
+		$lookup     = isset( $_GET['abp_lookup'] ) ? sanitize_email( wp_unslash( $_GET['abp_lookup'] ) ) : '';
+		$sent       = isset( $_GET['abp_sent'] ) ? absint( $_GET['abp_sent'] ) : 0;
+		$error      = '';
+		// phpcs:enable
+
+		$contact = null;
+
+		if ( $view_token ) {
+			$contact = ABP_Bookings::get_contact_by_token( $view_token );
+			if ( ! $contact ) {
+				$error = __( 'This link is not valid or has expired. You can request a new one below.', 'appointment-booking' );
+			}
+		} elseif ( $lookup ) {
+			if ( is_email( $lookup ) ) {
+				$token = ABP_Bookings::ensure_view_token( $lookup );
+				if ( $token ) {
+					$request = ( isset( $GLOBALS['wp'] ) && ! empty( $GLOBALS['wp']->request ) ) ? $GLOBALS['wp']->request : '';
+					$link    = home_url( add_query_arg( array( 'abp_view' => $token ), $request ) );
+					$subject = sprintf(
+						/* translators: 1: site name */
+						__( 'Your appointment links for %1$s', 'appointment-booking' ),
+						get_bloginfo( 'name' )
+					);
+					$message = sprintf(
+						/* translators: 1: link, 2: site name */
+						__( "Hi,\n\nUse this private link to view and manage your appointments:\n\n%1\$s\n\nIf you did not request this, you can ignore this email.\n\n%2\$s", 'appointment-booking' ),
+						$link,
+						get_bloginfo( 'name' )
+					);
+					wp_mail( $lookup, $subject, $message );
+					// Always report success so the form does not reveal which emails exist.
+					$sent = 1;
+				} else {
+					$sent = 1;
+				}
+			} else {
+				$error = __( 'Please enter a valid email address.', 'appointment-booking' );
+			}
+		}
+
+		$appointments = $contact ? ABP_Bookings::get_appointments_for_email( $contact->email ) : array();
+
+		ob_start();
+		include ABP_PLUGIN_DIR . 'templates/my-appointments.php';
+		return ob_get_clean();
 	}
 
 	public static function register_assets() {

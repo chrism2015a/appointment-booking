@@ -15,6 +15,7 @@ class ABP_Admin {
 		add_action( 'admin_post_abp_save_appointment', array( __CLASS__, 'handle_save_appointment' ) );
 		add_action( 'admin_post_abp_delete_appointment', array( __CLASS__, 'handle_delete_appointment' ) );
 		add_action( 'admin_post_abp_add_note', array( __CLASS__, 'handle_add_note' ) );
+		add_action( 'admin_post_abp_update_note', array( __CLASS__, 'handle_update_note' ) );
 		add_action( 'admin_post_abp_delete_note', array( __CLASS__, 'handle_delete_note' ) );
 		add_action( 'admin_post_abp_upload_photo', array( __CLASS__, 'handle_upload_photo' ) );
 		add_action( 'admin_post_abp_delete_photo', array( __CLASS__, 'handle_delete_photo' ) );
@@ -383,6 +384,25 @@ class ABP_Admin {
 		self::redirect_back( 'abp-appointment', $appointment_id, __( 'Note added.', 'appointment-booking' ) );
 	}
 
+	public static function handle_update_note() {
+		self::assert_admin();
+		check_admin_referer( 'abp_admin_update_note' );
+
+		// phpcs:disable WordPress.Security.NonceVerification.Missing
+		$note_id        = isset( $_POST['note_id'] ) ? absint( $_POST['note_id'] ) : 0;
+		$appointment_id = isset( $_POST['appointment_id'] ) ? absint( $_POST['appointment_id'] ) : 0;
+		$note           = isset( $_POST['note'] ) ? sanitize_textarea_field( wp_unslash( $_POST['note'] ) ) : '';
+		// phpcs:enable
+
+		if ( $note_id && $note && ABP_Bookings::update_note( $note_id, $note ) ) {
+			$msg = __( 'Note updated.', 'appointment-booking' );
+		} else {
+			$msg = __( 'Could not update the note.', 'appointment-booking' );
+		}
+
+		self::redirect_back( 'abp-appointment', $appointment_id, $msg );
+	}
+
 	public static function handle_delete_note() {
 		self::assert_admin();
 		check_admin_referer( 'abp_admin_delete_note' );
@@ -504,6 +524,7 @@ class ABP_Admin {
 		$notify     = get_option( 'abp_notify_email', get_option( 'admin_email' ) );
 		$shortcodes = get_option( 'abp_shortcode', '[abp_booking_form]' );
 		$hours      = ABP_Bookings::get_business_hours();
+		$reminders  = ABP_Reminders::settings();
 
 		// phpcs:disable WordPress.Security.NonceVerification.Recommended
 		$msg = isset( $_GET['msg'] ) ? sanitize_text_field( wp_unslash( $_GET['msg'] ) ) : '';
@@ -538,6 +559,19 @@ class ABP_Admin {
 				'slot_minutes' => absint( $_POST['abp_slot_minutes'] ?? 30 ),
 			)
 		);
+
+		$reminders = array(
+			'email_enabled'   => empty( $_POST['abp_reminder_email'] ) ? 0 : 1,
+			'email_hours'     => max( 1, min( 168, absint( $_POST['abp_reminder_email_hours'] ?? 24 ) ) ),
+			'sms_enabled'     => empty( $_POST['abp_reminder_sms'] ) ? 0 : 1,
+			'sms_hours'       => max( 1, min( 168, absint( $_POST['abp_reminder_sms_hours'] ?? 24 ) ) ),
+			'sms_endpoint'    => esc_url_raw( wp_unslash( $_POST['abp_sms_endpoint'] ?? '' ) ),
+			'sms_method'      => ( ( $_POST['abp_sms_method'] ?? 'post' ) === 'get' ) ? 'get' : 'post',
+			'sms_phone_field' => sanitize_key( wp_unslash( $_POST['abp_sms_phone_field'] ?? 'phone' ) ),
+			'sms_text_field'  => sanitize_key( wp_unslash( $_POST['abp_sms_text_field'] ?? 'message' ) ),
+			'sms_token'       => sanitize_text_field( wp_unslash( $_POST['abp_sms_token'] ?? '' ) ),
+		);
+		update_option( 'abp_reminders', $reminders );
 		// phpcs:enable
 
 		self::redirect_back( 'abp-settings', 0, __( 'Settings saved.', 'appointment-booking' ) );

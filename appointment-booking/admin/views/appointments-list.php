@@ -21,6 +21,27 @@ $statuses = ABP_Bookings::STATUSES;
 		<div class="notice notice-success is-dismissible"><p><?php echo esc_html( $msg ); ?></p></div>
 	<?php endif; ?>
 
+	<?php
+	// phpcs:disable WordPress.Security.NonceVerification.Recommended
+	$reminder_counts = isset( $_GET['abp_reminders'] ) ? json_decode( sanitize_text_field( wp_unslash( $_GET['abp_reminders'] ) ), true ) : null;
+	// phpcs:enable
+	if ( is_array( $reminder_counts ) ) : ?>
+		<div class="notice notice-success is-dismissible"><p>
+			<?php
+			/* translators: 1: email count, 2: SMS count */
+			echo esc_html( sprintf( __( 'Reminders sent: %1$d email, %2$d SMS/WhatsApp.', 'appointment-booking' ), (int) ( $reminder_counts['email'] ?? 0 ), (int) ( $reminder_counts['sms'] ?? 0 ) ) );
+			?>
+		</p></div>
+	<?php endif; ?>
+
+	<?php if ( current_user_can( 'manage_options' ) ) : ?>
+		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:inline-block; margin: 10px 0;">
+			<?php wp_nonce_field( 'abp_admin_send_reminders' ); ?>
+			<input type="hidden" name="action" value="abp_send_reminders" />
+			<button type="submit" class="button"><?php esc_html_e( 'Send due reminders now', 'appointment-booking' ); ?></button>
+		</form>
+	<?php endif; ?>
+
 	<form method="get" class="abp-filter-form">
 		<input type="hidden" name="page" value="abp-appointments" />
 		<input type="search" name="s" value="<?php echo esc_attr( $search ); ?>" placeholder="<?php esc_attr_e( 'Search name, email, phone, service…', 'appointment-booking' ); ?>" />

@@ -491,6 +491,32 @@ class ABP_Bookings {
 		);
 	}
 
+	public static function update_note( $note_id, $note ) {
+		global $wpdb;
+
+		$note = sanitize_textarea_field( (string) $note );
+		if ( '' === trim( $note ) ) {
+			return false;
+		}
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		return (bool) $wpdb->update(
+			$wpdb->prefix . 'abp_notes',
+			array( 'note' => $note ),
+			array( 'id' => absint( $note_id ) ),
+			array( '%s' ),
+			array( '%d' )
+		);
+	}
+
+	public static function get_note( $note_id ) {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		return $wpdb->get_row(
+			$wpdb->prepare( "SELECT * FROM {$wpdb->prefix}abp_notes WHERE id = %d", absint( $note_id ) ) // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		);
+	}
+
 	public static function delete_note( $note_id ) {
 		global $wpdb;
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
@@ -646,6 +672,115 @@ class ABP_Bookings {
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
 		return $wpdb->get_results( "SELECT * FROM {$wpdb->prefix}abp_contacts ORDER BY name ASC" );
+	}
+
+	public static function get_contact_by_email( $email ) {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		return $wpdb->get_row(
+			$wpdb->prepare( "SELECT * FROM {$wpdb->prefix}abp_contacts WHERE email = %s", sanitize_email( $email ) ) // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		);
+	}
+
+	public static function get_contact_by_token( $token ) {
+		global $wpdb;
+
+		$token = preg_replace( '/[^a-f0-9]/', '', (string) $token );
+		if ( strlen( $token ) !== 32 ) {
+			return null;
+		}
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		return $wpdb->get_row(
+			$wpdb->prepare( "SELECT * FROM {$wpdb->prefix}abp_contacts WHERE view_token = %s", $token ) // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		);
+	}
+
+	public static function ensure_view_token( $email ) {
+		$contact = self::get_contact_by_email( $email );
+		if ( ! $contact ) {
+			return '';
+		}
+		if ( ! empty( $contact->view_token ) ) {
+			return $contact->view_token;
+		}
+
+		global $wpdb;
+
+		// Deterministic per-contact key; concurrent requests converge on the same value.
+		$token = substr( wp_hash( 'abp-contact:' . $contact->email . ':' . $contact->id ), 0, 32 );
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$wpdb->update(
+			$wpdb->prefix . 'abp_contacts',
+			array( 'view_token' => $token ),
+			array( 'id' => (int) $contact->id ),
+			array( '%s' ),
+			array( '%d' )
+		);
+
+		return $token;
+	}
+
+	public static function get_appointments_for_email( $email ) {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		return $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT * FROM {$wpdb->prefix}abp_appointments WHERE customer_email = %s ORDER BY appointment_date DESC, appointment_time DESC", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				sanitize_email( $email )
+			)
+		);
+	}
+
+	/**
+	 * Appointments starting within the given window that have no reminder sent
+	 * on the given channel, and are still relevant (not completed/cancelled).
+	 */
+	public static function get_due_reminders( $channel, $window_start, $window_end ) {
+		global $wpdb;
+
+		$col = 'sms' === $channel ? 'reminder_sms_sent' : 'reminder_email_sent';
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		return $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT * FROM {$wpdb->prefix}abp_appointments
+				 WHERE status = 'confirmed'
+				 AND {$col} IS NULL
+				 AND CONCAT(appointment_date, ' ', appointment_time) >= %s
+				 AND CONCAT(appointment_date, ' ', appointment_time) <= %s
+				 ORDER BY appointment_date ASC, appointment_time ASC", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				$window_start,
+				$window_end
+			)
+		);
+	}
+
+	public static function mark_reminder_sent( $appointment_id, $channel ) {
+		global $wpdb;
+
+		$col = 'sms' === $channel ? 'reminder_sms_sent' : 'reminder_email_sent';
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		return (bool) $wpdb->update(
+			$wpdb->prefix . 'abp_appointments',
+			array( $col => current_time( 'mysql' ) ),
+			array( 'id' => absint( $appointment_id ) ),
+			array( '%s' ),
+			array( '%d' )
+		);
+	}
+
+	public static function status_label( $status ) {
+		$labels = array(
+			'pending'   => __( 'Pending', 'appointment-booking' ),
+			'confirmed' => __( 'Confirmed', 'appointment-booking' ),
+			'completed' => __( 'Completed', 'appointment-booking' ),
+			'cancelled' => __( 'Cancelled', 'appointment-booking' ),
+			'no_show'   => __( 'No-show', 'appointment-booking' ),
+		);
+		return $labels[ $status ] ?? $status;
 	}
 
 	public static function get_contact( $id ) {

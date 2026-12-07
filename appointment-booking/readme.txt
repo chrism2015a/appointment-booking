@@ -4,7 +4,7 @@ Tags: appointment, booking, scheduling, reservations
 Requires at least: 6.0
 Tested up to: 6.7
 Requires PHP: 7.4
-Stable tag: 1.5.0
+Stable tag: 1.6.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -54,6 +54,12 @@ In four custom tables created by the plugin: `{prefix}abp_appointments`, `{prefi
 Yes. No user account is required.
 
 == Changelog ==
+
+= 1.6.0 =
+* Added: proper note editing — notes are editable inline in the admin panel (no more delete-and-retype)
+* Added: customer-facing "My Appointments" area via the new [abp_my_appointments] shortcode — customers enter their email, receive a private link, and see all their appointments with status
+* Added: automated appointment reminders — email reminders and SMS/WhatsApp reminders via a configurable HTTP gateway (POST JSON or GET with placeholders), with per-channel lead time and one-click manual send
+* Reminders only fire for confirmed appointments, once per appointment per channel; upgrade adds the required columns automatically
 
 = 1.5.0 =
 * Changed: photos are now customer-specific — photo uploads are attached to the customer (by email) and appear on every appointment for that person. Existing photos are migrated automatically on upgrade.

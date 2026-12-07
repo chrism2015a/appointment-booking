@@ -158,7 +158,16 @@ $detail_url = admin_url( 'admin.php?page=abp-appointment&id=' . (int) $appointme
 										<button type="submit" class="button-link button-link-delete" title="<?php esc_attr_e( 'Delete note', 'appointment-booking' ); ?>">&times;</button>
 									</form>
 								</div>
-								<div class="abp-note-body"><?php echo nl2br( esc_html( $note->note ) ); ?></div>
+						<div class="abp-note-body">
+							<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+								<?php wp_nonce_field( 'abp_admin_update_note' ); ?>
+								<input type="hidden" name="action" value="abp_update_note" />
+								<input type="hidden" name="note_id" value="<?php echo (int) $note->id; ?>" />
+								<input type="hidden" name="appointment_id" value="<?php echo (int) $appointment->id; ?>" />
+								<textarea name="note" rows="2" class="large-text"><?php echo esc_textarea( $note->note ); ?></textarea>
+								<p><button type="submit" class="button button-small"><?php esc_html_e( 'Save note', 'appointment-booking' ); ?></button></p>
+							</form>
+						</div>
 							</li>
 						<?php endforeach; ?>
 					</ul>
