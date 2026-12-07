@@ -11,6 +11,44 @@ class ABP_Ajax {
 	public static function init() {
 		add_action( 'wp_ajax_abp_book_appointment', array( __CLASS__, 'book_appointment' ) );
 		add_action( 'wp_ajax_nopriv_abp_book_appointment', array( __CLASS__, 'book_appointment' ) );
+		add_action( 'wp_ajax_abp_get_slots', array( __CLASS__, 'get_slots' ) );
+		add_action( 'wp_ajax_nopriv_abp_get_slots', array( __CLASS__, 'get_slots' ) );
+		add_action( 'wp_ajax_abp_get_month', array( __CLASS__, 'get_month' ) );
+		add_action( 'wp_ajax_nopriv_abp_get_month', array( __CLASS__, 'get_month' ) );
+	}
+
+	public static function get_month() {
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended
+		$year  = isset( $_GET['year'] ) ? absint( $_GET['year'] ) : 0;
+		$month = isset( $_GET['month'] ) ? absint( $_GET['month'] ) : 0;
+		// phpcs:enable
+
+		if ( ! $year || ! $month ) {
+			wp_send_json_error( array( 'message' => __( 'Invalid month.', 'appointment-booking' ) ), 400 );
+		}
+
+		wp_send_json_success(
+			array(
+				'availability' => ABP_Bookings::get_month_availability( $year, $month ),
+			)
+		);
+	}
+
+	public static function get_slots() {
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended
+		$date = isset( $_GET['date'] ) ? sanitize_text_field( wp_unslash( $_GET['date'] ) ) : '';
+		// phpcs:enable
+
+		if ( ! preg_match( '/^\d{4}-\d{2}-\d{2}$/', $date ) ) {
+			wp_send_json_error( array( 'message' => __( 'Invalid date.', 'appointment-booking' ) ), 400 );
+		}
+
+		wp_send_json_success(
+			array(
+				'date'  => $date,
+				'slots' => ABP_Bookings::get_available_slots( $date ),
+			)
+		);
 	}
 
 	public static function book_appointment() {
@@ -36,6 +74,11 @@ class ABP_Ajax {
 		$date = sanitize_text_field( wp_unslash( $_POST['appointment_date'] ) );
 		if ( ! preg_match( '/^\d{4}-\d{2}-\d{2}$/', $date ) ) {
 			wp_send_json_error( array( 'message' => __( 'Please enter a valid date.', 'appointment-booking' ) ), 400 );
+		}
+
+		$duration = absint( $_POST['duration_minutes'] ?? 30 );
+		if ( ! ABP_Bookings::is_slot_available( $date, sanitize_text_field( wp_unslash( $_POST['appointment_time'] ) ), $duration ) ) {
+			wp_send_json_error( array( 'message' => __( 'Sorry, that time slot has just been taken or is outside opening hours. Please pick another time.', 'appointment-booking' ) ), 409 );
 		}
 
 		$id = ABP_Bookings::create_appointment( wp_unslash( $_POST ) ); // Nonces verified; create_appointment sanitizes each field.

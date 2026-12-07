@@ -26,6 +26,39 @@ class ABP_Shortcode {
 					'submitting' => __( 'Booking…', 'appointment-booking' ),
 					'book'       => __( 'Book Appointment', 'appointment-booking' ),
 					'error'      => __( 'Something went wrong. Please check the form and try again.', 'appointment-booking' ),
+					'loading'    => __( 'Loading available times…', 'appointment-booking' ),
+					'noSlots'    => __( 'No times available on this day. Please pick another day.', 'appointment-booking' ),
+					'closed'     => __( 'Closed', 'appointment-booking' ),
+					'dayLabel'   => __( 'Day:', 'appointment-booking' ),
+					'slotLabel'  => __( 'Booking:', 'appointment-booking' ),
+					'at'         => __( 'at', 'appointment-booking' ),
+					'monthNames' => array_values(
+						array(
+							__( 'January', 'appointment-booking' ),
+							__( 'February', 'appointment-booking' ),
+							__( 'March', 'appointment-booking' ),
+							__( 'April', 'appointment-booking' ),
+							__( 'May', 'appointment-booking' ),
+							__( 'June', 'appointment-booking' ),
+							__( 'July', 'appointment-booking' ),
+							__( 'August', 'appointment-booking' ),
+							__( 'September', 'appointment-booking' ),
+							__( 'October', 'appointment-booking' ),
+							__( 'November', 'appointment-booking' ),
+							__( 'December', 'appointment-booking' ),
+						)
+					),
+					'weekDays'   => array_values(
+						array(
+							__( 'Sunday', 'appointment-booking' ),
+							__( 'Monday', 'appointment-booking' ),
+							__( 'Tuesday', 'appointment-booking' ),
+							__( 'Wednesday', 'appointment-booking' ),
+							__( 'Thursday', 'appointment-booking' ),
+							__( 'Friday', 'appointment-booking' ),
+							__( 'Saturday', 'appointment-booking' ),
+						)
+					),
 				),
 			)
 		);

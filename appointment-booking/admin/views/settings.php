@@ -2,7 +2,7 @@
 /**
  * Admin settings view.
  *
- * Variables: $services (array), $duration (int), $notify (string), $shortcodes (string), $msg.
+ * Variables: $services (array), $duration (int), $notify (string), $shortcodes (string), $msg, $hours (array).
  *
  * @package appointment-booking
  */
@@ -10,6 +10,16 @@
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
+
+$day_options = array(
+	1 => __( 'Monday', 'appointment-booking' ),
+	2 => __( 'Tuesday', 'appointment-booking' ),
+	3 => __( 'Wednesday', 'appointment-booking' ),
+	4 => __( 'Thursday', 'appointment-booking' ),
+	5 => __( 'Friday', 'appointment-booking' ),
+	6 => __( 'Saturday', 'appointment-booking' ),
+	0 => __( 'Sunday', 'appointment-booking' ),
+);
 
 $auto_shortcode = sprintf( '[abp_booking_form%s%s]', $services ? ' services="' . esc_attr( implode( ', ', $services ) ) . '"' : '', $duration ? ' duration="' . (int) $duration . '"' : '' );
 ?>
@@ -41,6 +51,45 @@ $auto_shortcode = sprintf( '[abp_booking_form%s%s]', $services ? ' services="' .
 				<td>
 					<input type="email" id="abp-notify" name="abp_notify_email" value="<?php echo esc_attr( $notify ); ?>" class="regular-text" />
 					<p class="description"><?php esc_html_e( 'Reserved for future admin notification emails. Customers already receive a confirmation.', 'appointment-booking' ); ?></p>
+				</td>
+			</tr>
+		</table>
+
+		<h2><?php esc_html_e( 'Business Hours &amp; Availability', 'appointment-booking' ); ?></h2>
+		<p class="description"><?php esc_html_e( 'These control which days appear selectable on the booking calendar and which time slots customers can pick.', 'appointment-booking' ); ?></p>
+
+		<table class="form-table" role="presentation">
+			<tr>
+				<th scope="row"><label for="abp-open"><?php esc_html_e( 'Opening time', 'appointment-booking' ); ?></label></th>
+				<td><input type="time" id="abp-open" name="abp_open" value="<?php echo esc_attr( $hours['start'] ); ?>" step="900" /></td>
+			</tr>
+			<tr>
+				<th scope="row"><label for="abp-close"><?php esc_html_e( 'Closing time', 'appointment-booking' ); ?></label></th>
+				<td><input type="time" id="abp-close" name="abp_close" value="<?php echo esc_attr( $hours['end'] ); ?>" step="900" /></td>
+			</tr>
+			<tr>
+				<th scope="row"><?php esc_html_e( 'Opening days', 'appointment-booking' ); ?></th>
+				<td>
+					<fieldset>
+						<?php foreach ( $day_options as $dow => $label ) : ?>
+							<label style="margin-right:14px; display:inline-block;">
+								<input type="checkbox" name="abp_open_days[]" value="<?php echo (int) $dow; ?>"
+									<?php checked( in_array( $dow, array_map( 'intval', (array) $hours['days'] ), true ) ); ?> />
+								<?php echo esc_html( $label ); ?>
+							</label>
+						<?php endforeach; ?>
+					</fieldset>
+				</td>
+			</tr>
+			<tr>
+				<th scope="row"><label for="abp-slot-minutes"><?php esc_html_e( 'Slot length (minutes)', 'appointment-booking' ); ?></label></th>
+				<td>
+					<select id="abp-slot-minutes" name="abp_slot_minutes">
+						<?php foreach ( array( 15, 20, 30, 45, 60, 90, 120 ) as $opt ) : ?>
+							<option value="<?php echo (int) $opt; ?>" <?php selected( (int) $hours['slot_minutes'], $opt ); ?>><?php echo (int) $opt; ?></option>
+						<?php endforeach; ?>
+					</select>
+					<p class="description"><?php esc_html_e( 'Interval between bookable time slots shown to customers.', 'appointment-booking' ); ?></p>
 				</td>
 			</tr>
 		</table>

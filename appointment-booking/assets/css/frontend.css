@@ -85,3 +85,203 @@
 	border: 1px solid #d63638;
 	color: #721c24;
 }
+
+/* ------------------------------------------------------------------ */
+/* Wizard: steps indicator                                              */
+/* ------------------------------------------------------------------ */
+
+.abp-steps {
+	display: flex;
+	gap: 8px;
+	list-style: none;
+	margin: 0 0 20px;
+	padding: 0;
+	flex-wrap: wrap;
+}
+
+.abp-steps .abp-step {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	padding: 6px 12px;
+	border-radius: 20px;
+	background: #f0f0f1;
+	color: #555;
+	font-size: 14px;
+	font-weight: 600;
+}
+
+.abp-steps .abp-step span {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 22px;
+	height: 22px;
+	border-radius: 50%;
+	background: #c3c4c7;
+	color: #fff;
+	font-size: 12px;
+}
+
+.abp-steps .abp-step.is-active {
+	background: #2271b1;
+	color: #fff;
+}
+
+.abp-steps .abp-step.is-active span {
+	background: rgba(255, 255, 255, 0.25);
+}
+
+.abp-steps .abp-step.is-done {
+	background: #d4edda;
+	color: #155724;
+}
+
+.abp-steps .abp-step.is-done span {
+	background: #00a32a;
+}
+
+/* ------------------------------------------------------------------ */
+/* Wizard: calendar                                                     */
+/* ------------------------------------------------------------------ */
+
+.abp-calendar-header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	margin-bottom: 10px;
+}
+
+.abp-cal-nav {
+	background: none;
+	border: 1px solid #ddd;
+	border-radius: 6px;
+	width: 34px;
+	height: 34px;
+	font-size: 18px;
+	line-height: 1;
+	cursor: pointer;
+}
+
+.abp-cal-nav:hover {
+	background: #f0f0f1;
+}
+
+table.abp-calendar {
+	width: 100%;
+	border-collapse: collapse;
+	table-layout: fixed;
+}
+
+table.abp-calendar th {
+	padding: 6px 0;
+	font-size: 12px;
+	text-transform: uppercase;
+	color: #777;
+	text-align: center;
+}
+
+table.abp-calendar td {
+	padding: 3px;
+	text-align: center;
+}
+
+.abp-day {
+	width: 100%;
+	aspect-ratio: 1 / 1;
+	max-width: 46px;
+	margin: 0 auto;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	border: 1px solid #dcdcde;
+	border-radius: 8px;
+	background: #fff;
+	cursor: pointer;
+	font-size: 14px;
+	transition: background 0.15s, border-color 0.15s;
+}
+
+.abp-day:hover:not(:disabled) {
+	border-color: #2271b1;
+	background: #f0f6fc;
+}
+
+.abp-day.is-today {
+	border-color: #dba617;
+	box-shadow: inset 0 0 0 1px #dba617;
+}
+
+.abp-day.is-selected {
+	background: #2271b1;
+	border-color: #2271b1;
+	color: #fff;
+}
+
+.abp-day.is-closed,
+.abp-day:disabled {
+	color: #c3c4c7;
+	background: #f6f7f7;
+	cursor: not-allowed;
+	border-color: #eee;
+}
+
+.abp-hours-note {
+	font-size: 13px;
+	color: #777;
+	margin-top: 10px;
+}
+
+/* ------------------------------------------------------------------ */
+/* Wizard: time slots                                                   */
+/* ------------------------------------------------------------------ */
+
+.abp-selected-day,
+.abp-selected-slot {
+	font-weight: 600;
+	margin-top: 0;
+}
+
+.abp-slots-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
+	gap: 8px;
+}
+
+.abp-slot {
+	padding: 10px 6px;
+	border: 1px solid #dcdcde;
+	border-radius: 8px;
+	background: #fff;
+	cursor: pointer;
+	font-size: 15px;
+	font-weight: 600;
+	transition: background 0.15s, border-color 0.15s;
+}
+
+.abp-slot:hover {
+	border-color: #2271b1;
+	background: #f0f6fc;
+}
+
+.abp-link-btn {
+	background: none;
+	border: none;
+	color: #2271b1;
+	cursor: pointer;
+	font-size: 14px;
+	padding: 0;
+	text-decoration: underline;
+}
+
+.abp-back-row {
+	margin-top: 14px;
+}
+
+.abp-submit-wrap {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	flex-wrap: wrap;
+}

@@ -18,6 +18,52 @@ class ABP_Bookings {
 	 * Appointments
 	 * ------------------------------------------------------------------- */
 
+	public static function is_slot_available( $date, $time, $duration_minutes = 30, $exclude_id = 0 ) {
+		if ( ! self::day_is_open( $date ) ) {
+			return false;
+		}
+
+		$hours = self::get_business_hours();
+		$start = strtotime( $date . ' ' . $time );
+
+		if ( ! $start ) {
+			return false;
+		}
+
+		$day_start = strtotime( $date . ' ' . $hours['start'] );
+		$day_end   = strtotime( $date . ' ' . $hours['end'] );
+
+		if ( $start < $day_start || $start + ( $duration_minutes * MINUTE_IN_SECONDS ) > $day_end ) {
+			return false;
+		}
+
+		global $wpdb;
+		$exclude_id = absint( $exclude_id );
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$busy = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT appointment_time, duration_minutes FROM {$wpdb->prefix}abp_appointments WHERE appointment_date = %s AND status IN ('pending','confirmed') AND id != %d", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				$date,
+				$exclude_id
+			)
+		);
+
+		$n_start = $start;
+		$n_end   = $start + ( absint( $duration_minutes ) * MINUTE_IN_SECONDS );
+
+		foreach ( $busy as $row ) {
+			$b_start = strtotime( $row->appointment_time );
+			$b_end   = $b_start + ( absint( $row->duration_minutes ) * MINUTE_IN_SECONDS );
+
+			if ( $n_start < $b_end && $n_end > $b_start ) {
+				return false;
+			}
+		}
+
+		return true;
+	}
+
 	public static function create_appointment( $data ) {
 		global $wpdb;
 
@@ -115,6 +161,25 @@ class ABP_Bookings {
 		$data['updated_at'] = current_time( 'mysql' );
 		$format[]            = '%s';
 
+		// If date/time/status changed, re-check conflicts against other appointments.
+		$schedule_changed = isset( $data['appointment_date'] ) || isset( $data['appointment_time'] ) || isset( $data['duration_minutes'] );
+		$becomes_active   = ( isset( $data['status'] ) && in_array( $data['status'], array( 'pending', 'confirmed' ), true ) );
+
+		if ( $schedule_changed || $becomes_active ) {
+			$current = self::get_appointment( $id );
+			if ( $current ) {
+				$new_date     = $data['appointment_date'] ?? $current->appointment_date;
+				$new_time     = $data['appointment_time'] ?? $current->appointment_time;
+				$new_duration = $data['duration_minutes'] ?? $current->duration_minutes;
+				$new_status   = $data['status'] ?? $current->status;
+
+				if ( in_array( $new_status, array( 'pending', 'confirmed' ), true )
+					&& ! self::is_slot_available( $new_date, $new_time, $new_duration, $id ) ) {
+					return new WP_Error( 'abp_slot_conflict', __( 'That time slot conflicts with another appointment.', 'appointment-booking' ) );
+				}
+			}
+		}
+
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
 		return false !== $wpdb->update(
 			$wpdb->prefix . 'abp_appointments',
@@ -198,6 +263,115 @@ class ABP_Bookings {
 			'total' => $total,
 			'pages' => (int) ceil( $total / $per_page ),
 		);
+	}
+
+	/* ---------------------------------------------------------------------
+	 * Availability
+	 * ------------------------------------------------------------------- */
+
+	public static function get_business_hours() {
+		$defaults = array(
+			'start'       => '09:00',
+			'end'         => '17:00',
+			'days'        => array( 1, 2, 3, 4, 5 ),
+			'slot_minutes' => 30,
+		);
+
+		$saved = get_option( 'abp_business_hours', array() );
+		$hours = wp_parse_args( is_array( $saved ) ? $saved : array(), $defaults );
+
+		$hours['days']         = array_map( 'intval', (array) $hours['days'] );
+		$hours['slot_minutes'] = max( 5, min( 240, absint( $hours['slot_minutes'] ) ) );
+
+		return $hours;
+	}
+
+	public static function day_is_open( $date_string ) {
+		$hours = self::get_business_hours();
+		$dow   = (int) mysql2date( 'w', $date_string . ' 12:00:00' );
+		return in_array( $dow, $hours['days'], true );
+	}
+
+	public static function get_booked_slots( $date_string ) {
+		global $wpdb;
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$rows = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT appointment_time, duration_minutes FROM {$wpdb->prefix}abp_appointments WHERE appointment_date = %s AND status IN ('pending','confirmed')", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				$date_string
+			)
+		);
+
+		$busy = array();
+		foreach ( $rows as $row ) {
+			$start = strtotime( $row->appointment_time );
+			if ( ! $start ) {
+				continue;
+			}
+			$end = $start + ( absint( $row->duration_minutes ) * MINUTE_IN_SECONDS );
+			for ( $t = $start; $t < $end; $t += MINUTE_IN_SECONDS ) {
+				$busy[ gmdate( 'H:i', $t ) ] = true;
+			}
+		}
+
+		return $busy;
+	}
+
+	public static function get_available_slots( $date_string ) {
+		if ( ! self::day_is_open( $date_string ) ) {
+			return array();
+		}
+
+		$hours = self::get_business_hours();
+
+		$start = strtotime( $date_string . ' ' . $hours['start'] );
+		$end   = strtotime( $date_string . ' ' . $hours['end'] );
+
+		if ( ! $start || ! $end || $end <= $start ) {
+			return array();
+		}
+
+		$busy        = self::get_booked_slots( $date_string );
+		$slot_step   = $hours['slot_minutes'] * MINUTE_IN_SECONDS;
+		$now         = current_time( 'timestamp' );
+		$is_today    = ( $date_string === current_time( 'Y-m-d' ) );
+		$slots       = array();
+
+		for ( $t = $start; $t + $slot_step <= $end; $t += $slot_step ) {
+			$time = gmdate( 'H:i', $t );
+
+			if ( isset( $busy[ $time ] ) ) {
+				continue;
+			}
+			if ( $is_today && $t <= $now ) {
+				continue;
+			}
+
+			$slots[] = $time;
+		}
+
+		return $slots;
+	}
+
+	public static function get_month_availability( $year, $month ) {
+		$year  = max( 1970, absint( $year ) );
+		$month = max( 1, min( 12, absint( $month ) ) );
+
+		$days_in_month = (int) gmdate( 't', mktime( 12, 0, 0, $month, 1, $year ) );
+		$availability  = array();
+		$today         = current_time( 'Y-m-d' );
+
+		for ( $day = 1; $day <= $days_in_month; $day++ ) {
+			$date = sprintf( '%04d-%02d-%02d', $year, $month, $day );
+			if ( $date < $today || ! self::day_is_open( $date ) ) {
+				$availability[ $date ] = 0;
+				continue;
+			}
+			$availability[ $date ] = count( self::get_available_slots( $date ) );
+		}
+
+		return $availability;
 	}
 
 	/* ---------------------------------------------------------------------

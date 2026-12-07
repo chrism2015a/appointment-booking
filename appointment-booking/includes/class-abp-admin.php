@@ -178,6 +178,7 @@ class ABP_Admin {
 		// phpcs:disable WordPress.Security.NonceVerification.Recommended
 		$id  = isset( $_GET['id'] ) ? absint( $_GET['id'] ) : 0;
 		$msg = isset( $_GET['msg'] ) ? sanitize_text_field( wp_unslash( $_GET['msg'] ) ) : '';
+		$err = isset( $_GET['err'] ) ? sanitize_text_field( wp_unslash( $_GET['err'] ) ) : '';
 		// phpcs:enable
 
 		$appointment = $id ? ABP_Bookings::get_appointment( $id ) : null;
@@ -202,7 +203,7 @@ class ABP_Admin {
 		// phpcs:disable WordPress.Security.NonceVerification.Missing
 		$id = isset( $_POST['appointment_id'] ) ? absint( $_POST['appointment_id'] ) : 0;
 
-		ABP_Bookings::update_appointment(
+		$result = ABP_Bookings::update_appointment(
 			$id,
 			array(
 				'customer_name'    => sanitize_text_field( wp_unslash( $_POST['customer_name'] ?? '' ) ),
@@ -222,6 +223,22 @@ class ABP_Admin {
 				'message'          => sanitize_textarea_field( wp_unslash( $_POST['message'] ?? '' ) ),
 			)
 		);
+		// phpcs:enable
+
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended
+		if ( is_wp_error( $result ) ) {
+			wp_safe_redirect(
+				add_query_arg(
+					array(
+						'page' => 'abp-appointment',
+						'id'   => $id,
+						'err'  => rawurlencode( $result->get_error_message() ),
+					),
+					admin_url( 'admin.php' )
+				)
+			);
+			exit;
+		}
 		// phpcs:enable
 
 		self::redirect_back( 'abp-appointment', $id, __( 'Appointment updated.', 'appointment-booking' ) );
@@ -375,6 +392,7 @@ class ABP_Admin {
 		$duration   = (int) get_option( 'abp_default_duration', 30 );
 		$notify     = get_option( 'abp_notify_email', get_option( 'admin_email' ) );
 		$shortcodes = get_option( 'abp_shortcode', '[abp_booking_form]' );
+		$hours      = ABP_Bookings::get_business_hours();
 
 		// phpcs:disable WordPress.Security.NonceVerification.Recommended
 		$msg = isset( $_GET['msg'] ) ? sanitize_text_field( wp_unslash( $_GET['msg'] ) ) : '';
@@ -395,6 +413,20 @@ class ABP_Admin {
 		update_option( 'abp_default_duration', absint( $_POST['abp_default_duration'] ?? 30 ) );
 		update_option( 'abp_notify_email', sanitize_email( wp_unslash( $_POST['abp_notify_email'] ?? '' ) ) );
 		update_option( 'abp_shortcode', isset( $_POST['abp_shortcode'] ) ? sanitize_text_field( wp_unslash( $_POST['abp_shortcode'] ) ) : '[abp_booking_form]' );
+
+		$open  = sanitize_text_field( wp_unslash( $_POST['abp_open'] ?? '09:00' ) );
+		$close = sanitize_text_field( wp_unslash( $_POST['abp_close'] ?? '17:00' ) );
+		$days  = isset( $_POST['abp_open_days'] ) ? array_map( 'intval', (array) $_POST['abp_open_days'] ) : array();
+
+		update_option(
+			'abp_business_hours',
+			array(
+				'start'        => preg_match( '/^\d{2}:\d{2}$/', $open ) ? $open : '09:00',
+				'end'          => preg_match( '/^\d{2}:\d{2}$/', $close ) ? $close : '17:00',
+				'days'         => array_values( array_unique( array_filter( $days, function ( $d ) { return $d >= 0 && $d <= 6; } ) ) ),
+				'slot_minutes' => absint( $_POST['abp_slot_minutes'] ?? 30 ),
+			)
+		);
 		// phpcs:enable
 
 		self::redirect_back( 'abp-settings', 0, __( 'Settings saved.', 'appointment-booking' ) );

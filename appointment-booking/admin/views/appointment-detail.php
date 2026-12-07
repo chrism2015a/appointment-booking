@@ -27,6 +27,10 @@ $detail_url = admin_url( 'admin.php?page=abp-appointment&id=' . (int) $appointme
 		<div class="notice notice-success is-dismissible"><p><?php echo esc_html( $msg ); ?></p></div>
 	<?php endif; ?>
 
+	<?php if ( ! empty( $err ) ) : ?>
+		<div class="notice notice-error is-dismissible"><p><?php echo esc_html( $err ); ?></p></div>
+	<?php endif; ?>
+
 	<div class="abp-columns">
 		<div class="abp-col-main">
 			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="abp-card">

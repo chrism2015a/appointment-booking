@@ -4,7 +4,7 @@ Tags: appointment, booking, scheduling, reservations
 Requires at least: 6.0
 Tested up to: 6.7
 Requires PHP: 7.4
-Stable tag: 1.0.0
+Stable tag: 1.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -16,10 +16,13 @@ Appointment Booking lets customers request appointments from your website and gi
 
 **Front end (customers)**
 
-* Simple, responsive booking form via the `[abp_booking_form]` shortcode
-* Optional service dropdown, date & time pickers, address fields and free-text message
+* Interactive booking calendar via the `[abp_booking_form]` shortcode — customers pick a day, see the available times for that day, click a time, then fill in a booking form with the date and time already set
+* Days with no availability or outside opening hours are disabled on the calendar
+* Time slots respect business hours, slot length and existing bookings; taken slots are hidden
+* Optional service dropdown, address fields and free-text message
 * AJAX submission with instant confirmation and an email confirmation to the customer
 * No account required — guests can book
+* Double-booking prevention: slots are re-checked server-side at submission time
 
 **Admin panel (staff)**
 
@@ -28,7 +31,7 @@ Appointment Booking lets customers request appointments from your website and gi
 * Save internal notes per appointment with author and timestamp
 * Upload and manage photos per appointment (JPG, PNG, GIF, WEBP) with captions
 * Contact directory: names, emails, phones and addresses are saved automatically as customers book
-* Settings page for services, default duration and notification email
+* Settings page for services, default duration, notification email and business hours (opening/closing times, opening days, slot length)
 * Pending-appointment count in the admin bar
 
 == Installation ==
@@ -49,6 +52,11 @@ In four custom tables created by the plugin: `{prefix}abp_appointments`, `{prefi
 Yes. No user account is required.
 
 == Changelog ==
+
+= 1.1.0 =
+* New: interactive booking calendar — customers pick a day, view available time slots for that day, and click a slot to open the booking form with date/time pre-filled.
+* New: business hours settings (opening/closing time, opening days, slot length) drive calendar availability.
+* New: server-side double-booking prevention on both customer submission and admin edits.
 
 = 1.0.0 =
 * Initial release: frontend booking form shortcode, AJAX submission with email confirmation, admin appointments panel with notes, photos, contacts and settings.
