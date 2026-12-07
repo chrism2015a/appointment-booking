@@ -179,10 +179,13 @@ $detail_url = admin_url( 'admin.php?page=abp-appointment&id=' . (int) $appointme
 			</div>
 
 			<div class="abp-card">
-				<h2><?php esc_html_e( 'Photos', 'appointment-booking' ); ?></h2>
+				<h2><?php esc_html_e( 'Customer Photos', 'appointment-booking' ); ?></h2>
+			<p class="description">
+				<?php esc_html_e( 'Photos are shared across all appointments for this customer.', 'appointment-booking' ); ?>
+			</p>
 
 				<?php if ( empty( $photos ) ) : ?>
-					<p class="abp-muted"><?php esc_html_e( 'No photos yet.', 'appointment-booking' ); ?></p>
+					<p class="abp-muted"><?php esc_html_e( 'No photos for this customer yet.', 'appointment-booking' ); ?></p>
 				<?php else : ?>
 					<div class="abp-photos-grid">
 						<?php foreach ( $photos as $photo ) : ?>

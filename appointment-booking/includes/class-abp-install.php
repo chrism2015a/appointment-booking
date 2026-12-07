@@ -29,6 +29,72 @@ class ABP_Install {
 		if ( version_compare( $installed, '1.4.0', '<' ) ) {
 			self::upgrade_notes_to_customer();
 		}
+
+		if ( version_compare( $installed, '1.5.0', '<' ) ) {
+			self::upgrade_photos_to_customer();
+		}
+	}
+
+	/**
+	 * Migrate photos from appointment-specific to customer-specific.
+	 *
+	 * Same approach as the notes migration: rebuild the table keyed by
+	 * customer email, copying existing rows via the appointment lookup.
+	 */
+	private static function upgrade_photos_to_customer() {
+		global $wpdb;
+
+		$p       = $wpdb->prefix;
+		$old     = $wpdb->prefix . 'abp_photos';
+		$new     = $wpdb->prefix . 'abp_photos_new';
+		$charset = $wpdb->get_charset_collate();
+
+		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+		if ( ! $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $old ) ) ) {
+			return;
+		}
+
+		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+		$has_customer_col = $wpdb->get_var( $wpdb->prepare( 'SHOW COLUMNS FROM ' . $old . ' LIKE %s', 'customer_email' ) );
+
+		if ( $has_customer_col ) {
+			// Already migrated shape; just make sure the key exists.
+			// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+			$keyed = $wpdb->get_var( $wpdb->prepare( 'SHOW KEYS FROM ' . $old . ' WHERE Key_name = %s', 'customer_email' ) );
+			if ( ! $keyed ) {
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+				$wpdb->query( "ALTER TABLE {$old} ADD KEY customer_email (customer_email)" );
+			}
+			return;
+		}
+
+		// Old schema: build replacement table and copy via appointment lookup.
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$wpdb->query( "CREATE TABLE {$new} (
+			id BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
+			customer_email VARCHAR(190) NOT NULL,
+			attachment_id BIGINT(20) UNSIGNED NOT NULL DEFAULT 0,
+			file_url VARCHAR(255) NOT NULL,
+			file_name VARCHAR(190) DEFAULT '',
+			caption VARCHAR(255) DEFAULT '',
+			uploaded_by BIGINT(20) UNSIGNED NOT NULL DEFAULT 0,
+			created_at DATETIME NOT NULL,
+			PRIMARY KEY  (id),
+			KEY customer_email (customer_email)
+		) $charset;" );
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$wpdb->query(
+			"INSERT INTO {$new} (customer_email, attachment_id, file_url, file_name, caption, uploaded_by, created_at)
+			 SELECT a.customer_email, ph.attachment_id, ph.file_url, ph.file_name, ph.caption, ph.uploaded_by, ph.created_at
+			 FROM {$old} ph
+			 INNER JOIN {$p}abp_appointments a ON a.id = ph.appointment_id"
+		);
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$wpdb->query( "DROP TABLE {$old}" );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$wpdb->query( "RENAME TABLE {$new} TO {$old}" );
 	}
 
 	/**
@@ -137,7 +203,7 @@ class ABP_Install {
 
 		$sql[] = "CREATE TABLE {$p}abp_photos (
 			id BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
-			appointment_id BIGINT(20) UNSIGNED NOT NULL,
+			customer_email VARCHAR(190) NOT NULL,
 			attachment_id BIGINT(20) UNSIGNED NOT NULL DEFAULT 0,
 			file_url VARCHAR(255) NOT NULL,
 			file_name VARCHAR(190) DEFAULT '',
@@ -145,7 +211,7 @@ class ABP_Install {
 			uploaded_by BIGINT(20) UNSIGNED NOT NULL DEFAULT 0,
 			created_at DATETIME NOT NULL,
 			PRIMARY KEY  (id),
-			KEY appointment_id (appointment_id)
+			KEY customer_email (customer_email)
 		) $charset;";
 
 		$sql[] = "CREATE TABLE {$p}abp_contacts (

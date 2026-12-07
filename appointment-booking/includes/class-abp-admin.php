@@ -120,7 +120,7 @@ class ABP_Admin {
 			'abpAdmin',
 			array(
 				'i18n' => array(
-					'mediaTitle' => __( 'Select or upload appointment photo', 'appointment-booking' ),
+					'mediaTitle' => __( 'Select or upload customer photo', 'appointment-booking' ),
 					'button'     => __( 'Use this photo', 'appointment-booking' ),
 				),
 			)
@@ -199,7 +199,7 @@ class ABP_Admin {
 		}
 
 		$notes    = ABP_Bookings::get_notes( $appointment->customer_email );
-		$photos   = ABP_Bookings::get_photos( $id );
+		$photos   = ABP_Bookings::get_photos( $appointment->customer_email );
 		$statuses = ABP_Bookings::STATUSES;
 
 		include ABP_PLUGIN_DIR . 'admin/views/appointment-detail.php';
@@ -409,7 +409,9 @@ class ABP_Admin {
 		$caption        = isset( $_POST['caption'] ) ? sanitize_text_field( wp_unslash( $_POST['caption'] ) ) : '';
 		// phpcs:enable
 
-		if ( ! $appointment_id || empty( $_FILES['abp_photo'] ) || UPLOAD_ERR_OK !== (int) $_FILES['abp_photo']['error'] ) {
+		$appointment = $appointment_id ? ABP_Bookings::get_appointment( $appointment_id ) : null;
+
+		if ( ! $appointment || empty( $_FILES['abp_photo'] ) || UPLOAD_ERR_OK !== (int) $_FILES['abp_photo']['error'] ) {
 			self::redirect_back( 'abp-appointment', $appointment_id, __( 'Photo upload failed.', 'appointment-booking' ) );
 		}
 
@@ -431,7 +433,7 @@ class ABP_Admin {
 			self::redirect_back( 'abp-appointment', $appointment_id, __( 'Photo upload failed.', 'appointment-booking' ) );
 		}
 
-		ABP_Bookings::add_photo( $appointment_id, $attachment_id, $caption );
+		ABP_Bookings::add_photo( $appointment->customer_email, $attachment_id, $caption );
 
 		self::redirect_back( 'abp-appointment', $appointment_id, __( 'Photo added.', 'appointment-booking' ) );
 	}
@@ -479,6 +481,7 @@ class ABP_Admin {
 
 		if ( $contact ) {
 			ABP_Bookings::delete_notes_for_customer( $contact->email );
+			ABP_Bookings::delete_photos_for_customer( $contact->email );
 		}
 
 		ABP_Bookings::delete_contact( $id );

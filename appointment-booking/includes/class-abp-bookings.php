@@ -249,7 +249,6 @@ class ABP_Bookings {
 		global $wpdb;
 
 		$id = absint( $id );
-		self::delete_photos( $id );
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
 		return (bool) $wpdb->delete( $wpdb->prefix . 'abp_appointments', array( 'id' => $id ), array( '%d' ) );
@@ -512,13 +511,14 @@ class ABP_Bookings {
 	 * Photos
 	 * ------------------------------------------------------------------- */
 
-	public static function add_photo( $appointment_id, $attachment_id, $caption = '' ) {
+	public static function add_photo( $customer_email, $attachment_id, $caption = '' ) {
 		global $wpdb;
 
 		$attachment_id = absint( $attachment_id );
+		$customer_email = sanitize_email( $customer_email );
 		$url           = wp_get_attachment_url( $attachment_id );
 
-		if ( ! $url ) {
+		if ( ! $url || ! $customer_email ) {
 			return 0;
 		}
 
@@ -526,7 +526,7 @@ class ABP_Bookings {
 		$wpdb->insert(
 			$wpdb->prefix . 'abp_photos',
 			array(
-				'appointment_id' => absint( $appointment_id ),
+				'customer_email' => $customer_email,
 				'attachment_id'  => $attachment_id,
 				'file_url'       => esc_url_raw( $url ),
 				'file_name'      => basename( get_attached_file( $attachment_id ) ?: '' ),
@@ -534,19 +534,19 @@ class ABP_Bookings {
 				'uploaded_by'    => get_current_user_id(),
 				'created_at'     => current_time( 'mysql' ),
 			),
-			array( '%d', '%d', '%s', '%s', '%s', '%d', '%s' )
+			array( '%s', '%d', '%s', '%s', '%s', '%d', '%s' )
 		);
 
 		return (int) $wpdb->insert_id;
 	}
 
-	public static function get_photos( $appointment_id ) {
+	public static function get_photos( $customer_email ) {
 		global $wpdb;
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
 		return $wpdb->get_results(
 			$wpdb->prepare(
-				"SELECT * FROM {$wpdb->prefix}abp_photos WHERE appointment_id = %d ORDER BY created_at ASC", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-				absint( $appointment_id )
+				"SELECT * FROM {$wpdb->prefix}abp_photos WHERE customer_email = %s ORDER BY created_at ASC", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				sanitize_email( $customer_email )
 			)
 		);
 	}
@@ -571,10 +571,14 @@ class ABP_Bookings {
 		return (bool) $wpdb->delete( $wpdb->prefix . 'abp_photos', array( 'id' => absint( $photo_id ) ), array( '%d' ) );
 	}
 
-	private static function delete_photos( $appointment_id ) {
+	public static function delete_photos_for_customer( $customer_email ) {
 		global $wpdb;
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
-		$wpdb->delete( $wpdb->prefix . 'abp_photos', array( 'appointment_id' => absint( $appointment_id ) ), array( '%d' ) );
+		return (bool) $wpdb->delete(
+			$wpdb->prefix . 'abp_photos',
+			array( 'customer_email' => sanitize_email( $customer_email ) ),
+			array( '%s' )
+		);
 	}
 
 	/* ---------------------------------------------------------------------
