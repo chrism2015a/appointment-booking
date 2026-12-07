@@ -4,7 +4,7 @@ Tags: appointment, booking, scheduling, reservations
 Requires at least: 6.0
 Tested up to: 6.7
 Requires PHP: 7.4
-Stable tag: 1.6.1
+Stable tag: 1.7.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -54,6 +54,13 @@ In four custom tables created by the plugin: `{prefix}abp_appointments`, `{prefi
 Yes. No user account is required.
 
 == Changelog ==
+
+= 1.7.0 =
+* New: WooCommerce payments — link services to WooCommerce products (per-service or a default product), customers are redirected to WooCommerce checkout after booking, and the appointment is confirmed automatically when payment completes
+* Payment status column in the appointments list and a Payment panel on the appointment detail screen with a direct link to the WooCommerce order
+* Refunded orders cancel the associated appointment
+* Service prices are shown on the front-end booking form
+* Requires WooCommerce to be installed and active; the plugin works normally without it
 
 = 1.6.1 =
 * Fixed: fatal error ("critical error on this website") caused by invalid PHP syntax in the manual reminder-send handler introduced in 1.6.0

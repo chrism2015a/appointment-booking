@@ -40,6 +40,28 @@ class ABP_Install {
 		if ( version_compare( $installed, '1.6.0', '<' ) ) {
 			self::upgrade_v160();
 		}
+
+		if ( version_compare( $installed, '1.7.0', '<' ) ) {
+			self::upgrade_v170();
+		}
+	}
+
+	/**
+	 * v1.7.0: payment tracking columns on appointments.
+	 */
+	private static function upgrade_v170() {
+		global $wpdb;
+
+		$p = $wpdb->prefix;
+
+		foreach ( array( 'payment_status' => "VARCHAR(20) DEFAULT ''", 'payment_order_id' => 'BIGINT(20) UNSIGNED DEFAULT 0' ) as $col_name => $col_def ) {
+			// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+			$col = $wpdb->get_var( $wpdb->prepare( 'SHOW COLUMNS FROM ' . $p . 'abp_appointments LIKE %s', $col_name ) );
+			if ( ! $col ) {
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+				$wpdb->query( "ALTER TABLE {$p}abp_appointments ADD {$col_name} {$col_def}" );
+			}
+		}
 	}
 
 	/**
@@ -219,6 +241,8 @@ class ABP_Install {
 			postal_code VARCHAR(32) DEFAULT '',
 			country VARCHAR(100) DEFAULT '',
 			message TEXT,
+			payment_status VARCHAR(20) DEFAULT '',
+			payment_order_id BIGINT(20) UNSIGNED DEFAULT 0,
 			reminder_email_sent DATETIME NULL,
 			reminder_sms_sent DATETIME NULL,
 			created_at DATETIME NOT NULL,

@@ -2,7 +2,7 @@
 /**
  * Admin settings view.
  *
- * Variables: $services (array), $duration (int), $notify (string), $shortcodes (string), $msg, $hours (array), $reminders (array).
+ * Variables: $services (array), $duration (int), $notify (string), $shortcodes (string), $msg, $hours (array), $reminders (array), $payments (array), $wc_products (array).
  *
  * @package appointment-booking
  */
@@ -163,7 +163,65 @@ $auto_shortcode = sprintf( '[abp_booking_form%s%s]', $services ? ' services="' .
                         </tr>
                 </table>
 
-                <h2><?php esc_html_e( 'Shortcode', 'appointment-booking' ); ?></h2>
+                <h2><?php esc_html_e( 'Payments (WooCommerce)', 'appointment-booking' ); ?></h2>
+<?php if ( ! class_exists( 'WooCommerce' ) ) : ?>
+<p class="description"><?php esc_html_e( 'WooCommerce is not active. Activate WooCommerce to take payment for appointments — each service can be linked to a WooCommerce product and customers pay at checkout.', 'appointment-booking' ); ?></p>
+<?php else : ?>
+<table class="form-table" role="presentation">
+	<tr>
+		<th scope="row"><?php esc_html_e( 'Enable payments', 'appointment-booking' ); ?></th>
+		<td>
+			<label>
+				<input type="checkbox" name="abp_payments_enabled" value="1" <?php checked( ! empty( $payments['enabled'] ) ); ?> />
+				<?php esc_html_e( 'Require payment for services that have a price', 'appointment-booking' ); ?>
+			</label>
+		</td>
+	</tr>
+	<tr>
+		<th scope="row"><label for="abp-default-product"><?php esc_html_e( 'Default product', 'appointment-booking' ); ?></label></th>
+		<td>
+			<select id="abp-default-product" name="abp_default_product">
+				<option value="0"><?php esc_html_e( '— none —', 'appointment-booking' ); ?></option>
+				<?php foreach ( $wc_products as $wc_product ) : ?>
+					<option value="<?php echo (int) $wc_product['id']; ?>" <?php selected( (int) $payments['default_product'], (int) $wc_product['id'] ); ?>><?php echo esc_html( $wc_product['name'] . ' (' . $wc_product['price'] . ')' ); ?></option>
+				<?php endforeach; ?>
+			</select>
+			<p class="description"><?php esc_html_e( 'Used for services without their own product below. The customer is redirected to WooCommerce checkout after booking; the appointment is confirmed when payment completes.', 'appointment-booking' ); ?></p>
+		</td>
+	</tr>
+	<tr>
+		<th scope="row"><?php esc_html_e( 'Per-service products', 'appointment-booking' ); ?></th>
+		<td>
+			<?php if ( empty( $services ) ) : ?>
+				<p class="description"><?php esc_html_e( 'Add services first, then map each to a product here.', 'appointment-booking' ); ?></p>
+			<?php else : ?>
+				<?php foreach ( $services as $service ) :
+					$svc_name = is_array( $service ) ? $service['name'] : $service;
+					$svc_product = 0;
+					foreach ( (array) get_option( 'abp_service_products', array() ) as $entry ) {
+						if ( 0 === strcasecmp( trim( $entry['service'] ?? '' ), $svc_name ) ) {
+							$svc_product = (int) ( $entry['product_id'] ?? 0 );
+							break;
+						}
+					}
+					?>
+					<p>
+						<strong><?php echo esc_html( $svc_name ); ?></strong>
+						<select name="abp_service_product[<?php echo esc_attr( $svc_name ); ?>]">
+							<option value="0"><?php esc_html_e( '— use default —', 'appointment-booking' ); ?></option>
+							<?php foreach ( $wc_products as $wc_product ) : ?>
+								<option value="<?php echo (int) $wc_product['id']; ?>" <?php selected( $svc_product, (int) $wc_product['id'] ); ?>><?php echo esc_html( $wc_product['name'] . ' (' . $wc_product['price'] . ')' ); ?></option>
+							<?php endforeach; ?>
+						</select>
+					</p>
+				<?php endforeach; ?>
+			<?php endif; ?>
+		</td>
+	</tr>
+</table>
+<?php endif; ?>
+
+<h2><?php esc_html_e( 'Shortcode', 'appointment-booking' ); ?></h2>
 		<p><?php esc_html_e( 'Add the booking form to any page or post with this shortcode:', 'appointment-booking' ); ?></p>
 		<p><input type="text" readonly="readonly" class="large-text code" value="<?php echo esc_attr( $auto_shortcode ); ?>" onclick="this.select();" /></p>
 

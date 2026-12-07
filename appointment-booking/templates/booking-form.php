@@ -53,6 +53,11 @@ $day_labels = array(
 						data-service="<?php echo esc_attr( $service['name'] ); ?>"
 						data-duration="<?php echo (int) $service['duration_minutes']; ?>">
 						<span class="abp-service-name"><?php echo esc_html( $service['name'] ); ?></span>
+						<?php
+							$service_price = ABP_Payments::get_price( $service['name'], ABP_Payments::get_product_for_service( $service['name'] ) );
+							if ( $service_price > 0 && function_exists( 'wc_price' ) ) : ?>
+								<span class="abp-service-price"><?php echo esc_html( wp_strip_all_tags( wc_price( $service_price ) ) ); ?></span>
+							<?php endif; ?>
 						<span class="abp-service-duration">
 							<?php
 							/* translators: %d: duration in minutes */

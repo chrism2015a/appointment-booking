@@ -525,6 +525,8 @@ class ABP_Admin {
 		$shortcodes = get_option( 'abp_shortcode', '[abp_booking_form]' );
 		$hours      = ABP_Bookings::get_business_hours();
 		$reminders  = ABP_Reminders::settings();
+	$payments   = ABP_Payments::settings();
+	$wc_products = self::get_wc_products();
 
 		// phpcs:disable WordPress.Security.NonceVerification.Recommended
 		$msg = isset( $_GET['msg'] ) ? sanitize_text_field( wp_unslash( $_GET['msg'] ) ) : '';
@@ -572,8 +574,60 @@ class ABP_Admin {
 			'sms_token'       => sanitize_text_field( wp_unslash( $_POST['abp_sms_token'] ?? '' ) ),
 		);
 		update_option( 'abp_reminders', $reminders );
+	
+		// Payments (WooCommerce).
+		update_option(
+			'abp_payments',
+			array(
+				'enabled'         => empty( $_POST['abp_payments_enabled'] ) ? 0 : 1,
+				'default_product' => absint( $_POST['abp_default_product'] ?? 0 ),
+			)
+		);
+
+		$service_products = array();
+		if ( isset( $_POST['abp_service_product'] ) && is_array( $_POST['abp_service_product'] ) ) {
+			foreach ( wp_unslash( $_POST['abp_service_product'] ) as $svc => $product_id ) {
+				$product_id = absint( $product_id );
+				if ( $product_id ) {
+					$service_products[] = array(
+						'service'    => sanitize_text_field( $svc ),
+						'product_id' => $product_id,
+					);
+				}
+			}
+		}
+		update_option( 'abp_service_products', $service_products );
 		// phpcs:enable
 
 		self::redirect_back( 'abp-settings', 0, __( 'Settings saved.', 'appointment-booking' ) );
+	}
+
+	/**
+	 * List published WooCommerce products for the settings screen.
+	 */
+	private static function get_wc_products() {
+		if ( ! ABP_Payments::is_woocommerce_active() || ! function_exists( 'wc_get_products' ) ) {
+			return array();
+		}
+
+		$products = wc_get_products(
+			array(
+				'status'  => array( 'publish' ),
+				'limit'   => 100,
+				'orderby' => 'title',
+				'order'   => 'ASC',
+			)
+		);
+
+		$out = array();
+		foreach ( $products as $product ) {
+			$out[] = array(
+				'id'    => $product->get_id(),
+				'name'  => $product->get_name(),
+				'price' => wp_strip_all_tags( $product->get_price() ? $product->get_price() : __( 'free', 'appointment-booking' ) ),
+			);
+		}
+
+		return $out;
 	}
 }

@@ -186,7 +186,7 @@ class ABP_Bookings {
 			'customer_name', 'customer_email', 'customer_phone', 'service',
 			'appointment_date', 'appointment_time', 'duration_minutes', 'status',
 			'address_line1', 'address_line2', 'city', 'state', 'postal_code',
-			'country', 'message',
+			'country', 'message', 'payment_status', 'payment_order_id',
 		);
 
 		$data   = array();

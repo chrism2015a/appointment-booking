@@ -303,6 +303,11 @@
 			})
 				.then(function (res) { return res.json(); })
 				.then(function (res) {
+					if (res.success && res.data.redirect) {
+						showMessage(res.data.message, 'success');
+						window.location.href = res.data.redirect;
+						return;
+					}
 					if (res.success) {
 						showMessage(res.data.message, 'success');
 						form.reset();

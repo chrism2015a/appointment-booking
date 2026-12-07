@@ -68,12 +68,13 @@ $statuses = ABP_Bookings::STATUSES;
 				<th><?php esc_html_e( 'Date', 'appointment-booking' ); ?></th>
 				<th><?php esc_html_e( 'Time', 'appointment-booking' ); ?></th>
 				<th><?php esc_html_e( 'Status', 'appointment-booking' ); ?></th>
+				<th><?php esc_html_e( 'Payment', 'appointment-booking' ); ?></th>
 				<th><?php esc_html_e( 'Actions', 'appointment-booking' ); ?></th>
 			</tr>
 		</thead>
 		<tbody>
 			<?php if ( empty( $result['items'] ) ) : ?>
-				<tr><td colspan="8"><?php esc_html_e( 'No appointments found.', 'appointment-booking' ); ?></td></tr>
+				<tr><td colspan="9"><?php esc_html_e( 'No appointments found.', 'appointment-booking' ); ?></td></tr>
 			<?php else : ?>
 				<?php foreach ( $result['items'] as $row ) : ?>
 					<tr>
@@ -87,6 +88,19 @@ $statuses = ABP_Bookings::STATUSES;
 						<td><?php echo esc_html( mysql2date( get_option( 'date_format' ), $row->appointment_date ) ); ?></td>
 						<td><?php echo esc_html( $row->appointment_time ); ?></td>
 						<td><span class="abp-status abp-status-<?php echo esc_attr( $row->status ); ?>"><?php echo esc_html( ucfirst( str_replace( '_', ' ', $row->status ) ) ); ?></span></td>
+						<td>
+							<?php
+							$pay = $row->payment_status ?? '';
+							if ( 'paid' === $pay ) : ?>
+								<span class="abp-status abp-status-confirmed"><?php esc_html_e( 'Paid', 'appointment-booking' ); ?></span>
+							<?php elseif ( 'pending' === $pay ) : ?>
+								<span class="abp-status abp-status-pending"><?php esc_html_e( 'Awaiting payment', 'appointment-booking' ); ?></span>
+							<?php elseif ( 'refunded' === $pay ) : ?>
+								<span class="abp-status abp-status-cancelled"><?php esc_html_e( 'Refunded', 'appointment-booking' ); ?></span>
+							<?php else : ?>
+								<span class="abp-muted"><?php esc_html_e( '—', 'appointment-booking' ); ?></span>
+							<?php endif; ?>
+						</td>
 						<td>
 							<a class="button button-small" href="<?php echo esc_url( admin_url( 'admin.php?page=abp-appointment&id=' . (int) $row->id ) ); ?>">
 								<?php esc_html_e( 'View / Edit', 'appointment-booking' ); ?>

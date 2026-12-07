@@ -232,8 +232,40 @@ $detail_url = admin_url( 'admin.php?page=abp-appointment&id=' . (int) $appointme
 				</form>
 			</div>
 
-			<div class="abp-card">
-				<h2><?php esc_html_e( 'Quick Info', 'appointment-booking' ); ?></h2>
+			<?php $abp_pay_status = $appointment->payment_status ?? ''; ?>
+		<div class="abp-card">
+			<h2><?php esc_html_e( 'Payment', 'appointment-booking' ); ?></h2>
+<?php if ( ! class_exists( 'WooCommerce' ) ) : ?>
+			<p class="abp-muted"><?php esc_html_e( 'WooCommerce is not active. Install and activate WooCommerce to enable payments for appointments.', 'appointment-booking' ); ?></p>
+<?php else : ?>
+			<p>
+				<strong><?php esc_html_e( 'Status:', 'appointment-booking' ); ?></strong>
+<?php if ( 'paid' === $abp_pay_status ) : ?>
+					<span class="abp-status abp-status-confirmed"><?php esc_html_e( 'Paid', 'appointment-booking' ); ?></span>
+<?php elseif ( 'pending' === $abp_pay_status ) : ?>
+					<span class="abp-status abp-status-pending"><?php esc_html_e( 'Awaiting payment', 'appointment-booking' ); ?></span>
+<?php elseif ( 'refunded' === $abp_pay_status ) : ?>
+					<span class="abp-status abp-status-cancelled"><?php esc_html_e( 'Refunded', 'appointment-booking' ); ?></span>
+<?php else : ?>
+					<?php esc_html_e( 'No payment recorded', 'appointment-booking' ); ?>
+<?php endif; ?>
+			</p>
+<?php
+		$abp_order = ABP_Payments::get_order_for_appointment( $appointment->id );
+		if ( $abp_order ) : ?>
+			<p>
+				<strong><?php esc_html_e( 'WooCommerce order:', 'appointment-booking' ); ?></strong>
+				<a href="<?php echo esc_url( $abp_order->get_edit_order_url() ); ?>">#<?php echo (int) $abp_order->get_id(); ?></a>
+				&mdash; <?php echo esc_html( wp_strip_all_tags( $abp_order->get_formatted_order_total() ) ); ?>
+			</p>
+<?php
+		endif;
+?>
+<?php endif; ?>
+		</div>
+
+		<div class="abp-card">
+			<h2><?php esc_html_e( 'Quick Info', 'appointment-booking' ); ?></h2>
 				<p><strong><?php esc_html_e( 'Created:', 'appointment-booking' ); ?></strong> <?php echo esc_html( mysql2date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $appointment->created_at ) ); ?></p>
 				<p><strong><?php esc_html_e( 'Last updated:', 'appointment-booking' ); ?></strong> <?php echo esc_html( mysql2date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $appointment->updated_at ) ); ?></p>
 			</div>

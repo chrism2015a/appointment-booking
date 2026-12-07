@@ -115,6 +115,48 @@ class ABP_Ajax {
 			wp_send_json_error( array( 'message' => __( 'Could not save your booking. Please try again.', 'appointment-booking' ) ), 500 );
 		}
 
+		// WooCommerce payment: create an order and send the customer to checkout.
+		if ( ABP_Payments::booking_requires_payment( $service ) ) {
+			$appointment = ABP_Bookings::get_appointment( $id );
+			$order_id    = ABP_Payments::create_order( $appointment );
+
+			if ( $order_id ) {
+				ABP_Bookings::update_appointment(
+					$id,
+					array(
+						'payment_status'   => 'pending',
+						'payment_order_id' => $order_id,
+					)
+				);
+
+				$order = wc_get_order( $order_id );
+				$url   = $order ? $order->get_checkout_payment_url() : '';
+
+				if ( $url ) {
+					wp_send_json_success(
+						array(
+							'id'      => $id,
+							'redirect' => $url,
+							'message' => __( 'Almost done! Please complete your payment to confirm the appointment.', 'appointment-booking' ),
+						)
+					);
+				}
+			}
+
+			// Payment setup failed — keep the booking as a normal pending request.
+			self::send_customer_confirmation( $id );
+			wp_send_json_success(
+				array(
+					'id'      => $id,
+					'message' => sprintf(
+						/* translators: %d: appointment id */
+						__( 'Thank you! Your appointment request (#%d) has been received. Payment could not be arranged online — we will be in touch to confirm.', 'appointment-booking' ),
+						$id
+					),
+				)
+			);
+		}
+
 		self::send_customer_confirmation( $id );
 
 		wp_send_json_success(

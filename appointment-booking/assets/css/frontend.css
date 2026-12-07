@@ -336,6 +336,14 @@ table.abp-calendar td {
 	color: #777;
 }
 
+.abp-service-price {
+	display: block;
+	margin-top: 4px;
+	font-size: 14px;
+	font-weight: 600;
+	color: #2271b1;
+}
+
 .abp-selected-service {
 	display: inline-block;
 	background: #f0f6fc;
