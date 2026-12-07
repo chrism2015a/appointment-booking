@@ -4,7 +4,7 @@ Tags: appointment, booking, scheduling, reservations
 Requires at least: 6.0
 Tested up to: 6.7
 Requires PHP: 7.4
-Stable tag: 1.1.0
+Stable tag: 1.2.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -27,6 +27,7 @@ Appointment Booking lets customers request appointments from your website and gi
 **Admin panel (staff)**
 
 * Appointments list with search, status and date filters, plus pagination
+* Add appointments manually from the dashboard (e.g. phone bookings) with slot-conflict validation
 * Appointment detail screen to edit every field and change status (pending, confirmed, completed, cancelled, no show)
 * Save internal notes per appointment with author and timestamp
 * Upload and manage photos per appointment (JPG, PNG, GIF, WEBP) with captions
@@ -52,6 +53,9 @@ In four custom tables created by the plugin: `{prefix}abp_appointments`, `{prefi
 Yes. No user account is required.
 
 == Changelog ==
+
+= 1.2.0 =
+* New: add appointments manually from the admin dashboard (Appointments → Add New), with slot-conflict and business-hours validation. Useful for phone or walk-in bookings.
 
 = 1.1.0 =
 * New: interactive booking calendar — customers pick a day, view available time slots for that day, and click a slot to open the booking form with date/time pre-filled.

@@ -11,6 +11,7 @@ class ABP_Admin {
 	public static function init() {
 		add_action( 'admin_menu', array( __CLASS__, 'register_menu' ) );
 		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'enqueue_assets' ) );
+		add_action( 'admin_post_abp_create_appointment', array( __CLASS__, 'handle_create_appointment' ) );
 		add_action( 'admin_post_abp_save_appointment', array( __CLASS__, 'handle_save_appointment' ) );
 		add_action( 'admin_post_abp_delete_appointment', array( __CLASS__, 'handle_delete_appointment' ) );
 		add_action( 'admin_post_abp_add_note', array( __CLASS__, 'handle_add_note' ) );
@@ -72,6 +73,14 @@ class ABP_Admin {
 			'manage_options',
 			'abp-appointments',
 			array( __CLASS__, 'render_appointments_page' )
+		);
+		add_submenu_page(
+			'abp-appointments',
+			__( 'Add Appointment', 'appointment-booking' ),
+			__( 'Add New', 'appointment-booking' ),
+			'manage_options',
+			'abp-appointment-new',
+			array( __CLASS__, 'render_new_page' )
 		);
 		add_submenu_page(
 			'abp-appointments',
@@ -194,6 +203,96 @@ class ABP_Admin {
 		$statuses = ABP_Bookings::STATUSES;
 
 		include ABP_PLUGIN_DIR . 'admin/views/appointment-detail.php';
+	}
+
+	/* ------------------------------------------------------------------ */
+	/* New appointment (manual, e.g. phone bookings)                        */
+	/* ------------------------------------------------------------------ */
+
+	public static function render_new_page() {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'You do not have permission to do that.', 'appointment-booking' ) );
+		}
+
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended
+		$err = isset( $_GET['err'] ) ? sanitize_text_field( wp_unslash( $_GET['err'] ) ) : '';
+
+		$old = array();
+		foreach ( array(
+			'customer_name', 'customer_email', 'customer_phone', 'service',
+			'appointment_date', 'appointment_time', 'duration_minutes', 'status',
+			'address_line1', 'address_line2', 'city', 'state', 'postal_code',
+			'country', 'message',
+		) as $field ) {
+			if ( isset( $_GET[ $field ] ) ) {
+				$old[ $field ] = sanitize_text_field( wp_unslash( $_GET[ $field ] ) );
+			}
+		}
+		// phpcs:enable
+
+		$services         = get_option( 'abp_services', array() );
+		$default_duration = (int) get_option( 'abp_default_duration', 30 );
+		$business_hours   = ABP_Bookings::get_business_hours();
+
+		include ABP_PLUGIN_DIR . 'admin/views/appointment-new.php';
+	}
+
+	public static function handle_create_appointment() {
+		self::assert_admin();
+		check_admin_referer( 'abp_admin_create_appointment' );
+
+		// phpcs:disable WordPress.Security.NonceVerification.Missing
+		$fields = array(
+			'customer_name'    => sanitize_text_field( wp_unslash( $_POST['customer_name'] ?? '' ) ),
+			'customer_email'   => sanitize_email( wp_unslash( $_POST['customer_email'] ?? '' ) ),
+			'customer_phone'   => sanitize_text_field( wp_unslash( $_POST['customer_phone'] ?? '' ) ),
+			'service'          => sanitize_text_field( wp_unslash( $_POST['service'] ?? '' ) ),
+			'appointment_date' => sanitize_text_field( wp_unslash( $_POST['appointment_date'] ?? '' ) ),
+			'appointment_time' => sanitize_text_field( wp_unslash( $_POST['appointment_time'] ?? '' ) ),
+			'duration_minutes' => absint( $_POST['duration_minutes'] ?? 30 ),
+			'status'           => sanitize_key( $_POST['status'] ?? 'confirmed' ),
+			'address_line1'    => sanitize_text_field( wp_unslash( $_POST['address_line1'] ?? '' ) ),
+			'address_line2'    => sanitize_text_field( wp_unslash( $_POST['address_line2'] ?? '' ) ),
+			'city'             => sanitize_text_field( wp_unslash( $_POST['city'] ?? '' ) ),
+			'state'            => sanitize_text_field( wp_unslash( $_POST['state'] ?? '' ) ),
+			'postal_code'      => sanitize_text_field( wp_unslash( $_POST['postal_code'] ?? '' ) ),
+			'country'          => sanitize_text_field( wp_unslash( $_POST['country'] ?? '' ) ),
+			'message'          => sanitize_textarea_field( wp_unslash( $_POST['message'] ?? '' ) ),
+		);
+		// phpcs:enable
+
+		$back_url = add_query_arg( array_filter( $fields ), admin_url( 'admin.php?page=abp-appointment-new' ) );
+
+		if ( '' === $fields['customer_name'] || ! is_email( $fields['customer_email'] ) ) {
+			wp_safe_redirect( add_query_arg( 'err', rawurlencode( __( 'Name and a valid email are required.', 'appointment-booking' ) ), $back_url ) );
+			exit;
+		}
+
+		if ( ! preg_match( '/^\d{4}-\d{2}-\d{2}$/', $fields['appointment_date'] ) || ! preg_match( '/^\d{2}:\d{2}$/', $fields['appointment_time'] ) ) {
+			wp_safe_redirect( add_query_arg( 'err', rawurlencode( __( 'A valid date and time are required.', 'appointment-booking' ) ), $back_url ) );
+			exit;
+		}
+
+		if ( ! in_array( $fields['status'], ABP_Bookings::STATUSES, true ) ) {
+			$fields['status'] = 'confirmed';
+		}
+
+		if ( in_array( $fields['status'], array( 'pending', 'confirmed' ), true )
+			&& ! ABP_Bookings::is_slot_available( $fields['appointment_date'], $fields['appointment_time'], $fields['duration_minutes'] ) ) {
+			wp_safe_redirect(
+				add_query_arg( 'err', rawurlencode( __( 'That time slot is unavailable (outside opening hours or already booked). Please choose another time.', 'appointment-booking' ) ), $back_url )
+			);
+			exit;
+		}
+
+		$id = ABP_Bookings::create_appointment( $fields, $fields['status'] );
+
+		if ( ! $id ) {
+			wp_safe_redirect( add_query_arg( 'err', rawurlencode( __( 'Could not save the appointment. Please try again.', 'appointment-booking' ) ), $back_url ) );
+			exit;
+		}
+
+		self::redirect_back( 'abp-appointment', $id, __( 'Appointment added.', 'appointment-booking' ) );
 	}
 
 	public static function handle_save_appointment() {

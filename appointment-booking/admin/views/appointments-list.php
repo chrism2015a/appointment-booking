@@ -15,6 +15,7 @@ $statuses = ABP_Bookings::STATUSES;
 ?>
 <div class="wrap abp-wrap">
 	<h1 class="wp-heading-inline"><?php esc_html_e( 'Appointments', 'appointment-booking' ); ?></h1>
+	<a href="<?php echo esc_url( admin_url( 'admin.php?page=abp-appointment-new' ) ); ?>" class="page-title-action"><?php esc_html_e( 'Add New', 'appointment-booking' ); ?></a>
 
 	<?php if ( $msg ) : ?>
 		<div class="notice notice-success is-dismissible"><p><?php echo esc_html( $msg ); ?></p></div>

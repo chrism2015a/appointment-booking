@@ -64,8 +64,12 @@ class ABP_Bookings {
 		return true;
 	}
 
-	public static function create_appointment( $data ) {
+	public static function create_appointment( $data, $status = 'pending' ) {
 		global $wpdb;
+
+		if ( ! in_array( $status, self::STATUSES, true ) ) {
+			$status = 'pending';
+		}
 
 		$now = current_time( 'mysql' );
 
@@ -80,7 +84,7 @@ class ABP_Bookings {
 				'appointment_date' => sanitize_text_field( $data['appointment_date'] ),
 				'appointment_time' => sanitize_text_field( $data['appointment_time'] ),
 				'duration_minutes' => absint( $data['duration_minutes'] ?? 30 ),
-				'status'           => 'pending',
+				'status'           => $status,
 				'address_line1'    => sanitize_text_field( $data['address_line1'] ?? '' ),
 				'address_line2'    => sanitize_text_field( $data['address_line2'] ?? '' ),
 				'city'             => sanitize_text_field( $data['city'] ?? '' ),
