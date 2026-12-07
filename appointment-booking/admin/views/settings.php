@@ -38,8 +38,8 @@ $auto_shortcode = sprintf( '[abp_booking_form%s%s]', $services ? ' services="' .
 			<tr>
 				<th scope="row"><label for="abp-services"><?php esc_html_e( 'Services', 'appointment-booking' ); ?></label></th>
 				<td>
-					<textarea id="abp-services" name="abp_services" rows="6" class="large-text" placeholder="<?php esc_attr_e( "One service per line, e.g.\nHaircut\nColour consultation", 'appointment-booking' ); ?>"><?php echo esc_textarea( implode( "\n", $services ) ); ?></textarea>
-					<p class="description"><?php esc_html_e( 'Optional. Shown as a dropdown on the booking form.', 'appointment-booking' ); ?></p>
+					<textarea id="abp-services" name="abp_services" rows="8" class="large-text" placeholder="<?php esc_attr_e( "One service per line with its duration, e.g.\nHaircut, 30\nFull Head Colour, 90\nBeard Trim - 15", 'appointment-booking' ); ?>"><?php echo esc_textarea( implode( "\n", $services ) ); ?></textarea>
+					<p class="description"><?php esc_html_e( 'Format: "Service name, minutes" (e.g. "Haircut, 30"). Lines without a duration use the default duration above. Services are offered as the first step of the booking form.', 'appointment-booking' ); ?></p>
 				</td>
 			</tr>
 			<tr>

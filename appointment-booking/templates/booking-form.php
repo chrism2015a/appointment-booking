@@ -1,8 +1,8 @@
 <?php
 /**
- * Frontend booking wizard template: calendar → time slots → booking form.
+ * Frontend booking wizard template: service → calendar → time slots → booking form.
  *
- * Available variables: $atts (title, duration, collect_address), $services (array).
+ * Available variables: $atts (title, duration, collect_address), $services (array of name + duration_minutes).
  *
  * @package appointment-booking
  */
@@ -13,6 +13,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 $collect_address = 'yes' === $atts['collect_address'];
 $business_hours  = ABP_Bookings::get_business_hours();
+$has_services    = ! empty( $services );
 
 $day_labels = array(
 	0 => __( 'Sun', 'appointment-booking' ),
@@ -24,19 +25,49 @@ $day_labels = array(
 	6 => __( 'Sat', 'appointment-booking' ),
 );
 ?>
-<div class="abp-booking-form" data-duration="<?php echo esc_attr( $atts['duration'] ); ?>">
+<div class="abp-booking-form<?php echo $has_services ? ' has-services' : ''; ?>" data-duration="<?php echo esc_attr( $atts['duration'] ); ?>">
 	<h3 class="abp-title"><?php echo esc_html( $atts['title'] ); ?></h3>
 
 	<div class="abp-messages" aria-live="polite"></div>
 
 	<ol class="abp-steps" aria-label="<?php esc_attr_e( 'Booking steps', 'appointment-booking' ); ?>">
-		<li class="abp-step is-active" data-step="1"><span>1</span> <?php esc_html_e( 'Pick a day', 'appointment-booking' ); ?></li>
-		<li class="abp-step" data-step="2"><span>2</span> <?php esc_html_e( 'Pick a time', 'appointment-booking' ); ?></li>
-		<li class="abp-step" data-step="3"><span>3</span> <?php esc_html_e( 'Your details', 'appointment-booking' ); ?></li>
+		<?php if ( $has_services ) : ?>
+			<li class="abp-step is-active" data-step="1"><span>1</span> <?php esc_html_e( 'Service', 'appointment-booking' ); ?></li>
+			<li class="abp-step" data-step="2"><span>2</span> <?php esc_html_e( 'Pick a day', 'appointment-booking' ); ?></li>
+			<li class="abp-step" data-step="3"><span>3</span> <?php esc_html_e( 'Pick a time', 'appointment-booking' ); ?></li>
+			<li class="abp-step" data-step="4"><span>4</span> <?php esc_html_e( 'Your details', 'appointment-booking' ); ?></li>
+		<?php else : ?>
+			<li class="abp-step is-active" data-step="1"><span>1</span> <?php esc_html_e( 'Pick a day', 'appointment-booking' ); ?></li>
+			<li class="abp-step" data-step="2"><span>2</span> <?php esc_html_e( 'Pick a time', 'appointment-booking' ); ?></li>
+			<li class="abp-step" data-step="3"><span>3</span> <?php esc_html_e( 'Your details', 'appointment-booking' ); ?></li>
+		<?php endif; ?>
 	</ol>
 
-	<!-- STEP 1: Calendar -->
-	<div class="abp-panel abp-panel-calendar" data-panel="1">
+	<?php if ( $has_services ) : ?>
+		<!-- STEP: Service selection -->
+		<div class="abp-panel abp-panel-service" data-panel="service">
+			<p class="abp-panel-intro"><?php esc_html_e( 'What would you like to book?', 'appointment-booking' ); ?></p>
+			<div class="abp-service-list">
+				<?php foreach ( $services as $service ) : ?>
+					<button type="button" class="abp-service-card"
+						data-service="<?php echo esc_attr( $service['name'] ); ?>"
+						data-duration="<?php echo (int) $service['duration_minutes']; ?>">
+						<span class="abp-service-name"><?php echo esc_html( $service['name'] ); ?></span>
+						<span class="abp-service-duration">
+							<?php
+							/* translators: %d: duration in minutes */
+							echo esc_html( sprintf( _n( '%d minute', '%d minutes', $service['duration_minutes'], 'appointment-booking' ), $service['duration_minutes'] ) );
+							?>
+						</span>
+					</button>
+				<?php endforeach; ?>
+			</div>
+		</div>
+	<?php endif; ?>
+
+	<!-- STEP: Calendar -->
+	<div class="abp-panel abp-panel-calendar" data-panel="calendar" hidden>
+		<p class="abp-selected-service" hidden></p>
 		<div class="abp-calendar-header">
 			<button type="button" class="abp-cal-nav abp-cal-prev" aria-label="<?php esc_attr_e( 'Previous month', 'appointment-booking' ); ?>">&lsaquo;</button>
 			<strong class="abp-cal-title"></strong>
@@ -58,10 +89,15 @@ $day_labels = array(
 			echo esc_html( sprintf( __( 'Opening hours: %1$s – %2$s', 'appointment-booking' ), $business_hours['start'], $business_hours['end'] ) );
 			?>
 		</p>
+		<p class="abp-back-row">
+			<?php if ( $has_services ) : ?>
+				<button type="button" class="abp-link-btn abp-back-to-service">&larr; <?php esc_html_e( 'Choose a different service', 'appointment-booking' ); ?></button>
+			<?php endif; ?>
+		</p>
 	</div>
 
-	<!-- STEP 2: Time slots -->
-	<div class="abp-panel abp-panel-times" data-panel="2" hidden>
+	<!-- STEP: Time slots -->
+	<div class="abp-panel abp-panel-times" data-panel="times" hidden>
 		<p class="abp-selected-day"></p>
 		<div class="abp-slot-list" aria-live="polite"></div>
 		<p class="abp-back-row">
@@ -69,8 +105,8 @@ $day_labels = array(
 		</p>
 	</div>
 
-	<!-- STEP 3: Booking form -->
-	<div class="abp-panel abp-panel-form" data-panel="3" hidden>
+	<!-- STEP: Booking form -->
+	<div class="abp-panel abp-panel-form" data-panel="form" hidden>
 		<p class="abp-selected-slot"></p>
 
 		<form class="abp-form" method="post" novalidate>
@@ -79,6 +115,9 @@ $day_labels = array(
 			<input type="hidden" name="appointment_date" value="" />
 			<input type="hidden" name="appointment_time" value="" />
 			<input type="hidden" name="duration_minutes" value="<?php echo esc_attr( $atts['duration'] ); ?>" />
+			<?php if ( $has_services ) : ?>
+				<input type="hidden" name="service" value="" />
+			<?php endif; ?>
 
 			<div class="abp-field-row">
 				<div class="abp-field">
@@ -96,15 +135,8 @@ $day_labels = array(
 					<label for="abp-phone"><?php esc_html_e( 'Phone', 'appointment-booking' ); ?></label>
 					<input type="tel" id="abp-phone" name="customer_phone" />
 				</div>
-				<?php if ( ! empty( $services ) ) : ?>
-					<div class="abp-field">
-						<label for="abp-service"><?php esc_html_e( 'Service', 'appointment-booking' ); ?></label>
-						<select id="abp-service" name="service">
-							<?php foreach ( $services as $service ) : ?>
-								<option value="<?php echo esc_attr( $service ); ?>"><?php echo esc_html( $service ); ?></option>
-							<?php endforeach; ?>
-						</select>
-					</div>
+				<?php if ( ! $has_services ) : ?>
+					<?php // Service dropdown only when no services are configured. ?>
 				<?php endif; ?>
 			</div>
 

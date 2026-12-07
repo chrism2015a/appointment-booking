@@ -15,6 +15,57 @@ class ABP_Bookings {
 	}
 
 	/* ---------------------------------------------------------------------
+	 * Services
+	 * ------------------------------------------------------------------- */
+
+	/**
+	 * Return configured services as arrays of name + duration_minutes.
+	 *
+	 * Supports "Name", "Name, 90" and "Name - 90" line formats; falls back
+	 * to the default duration option when none is given.
+	 */
+	public static function get_services() {
+		$default = (int) get_option( 'abp_default_duration', 30 );
+		$raw     = get_option( 'abp_services', array() );
+		$services = array();
+
+		foreach ( (array) $raw as $line ) {
+			$line = trim( (string) $line );
+			if ( '' === $line ) {
+				continue;
+			}
+
+			$name      = $line;
+			$duration  = $default;
+
+			if ( preg_match( '/^(.*?)[,\-–]\s*(\d+)\s*(?:min(?:ute)?s?)?$/i', $line, $m ) ) {
+				$name     = trim( $m[1] );
+				$duration = max( 5, min( 480, (int) $m[2] ) );
+			}
+
+			if ( '' === $name ) {
+				continue;
+			}
+
+			$services[] = array(
+				'name'             => $name,
+				'duration_minutes' => $duration,
+			);
+		}
+
+		return $services;
+	}
+
+	public static function get_service( $name ) {
+		foreach ( self::get_services() as $service ) {
+			if ( 0 === strcasecmp( $service['name'], (string) $name ) ) {
+				return $service;
+			}
+		}
+		return null;
+	}
+
+	/* ---------------------------------------------------------------------
 	 * Appointments
 	 * ------------------------------------------------------------------- */
 
@@ -322,12 +373,13 @@ class ABP_Bookings {
 		return $busy;
 	}
 
-	public static function get_available_slots( $date_string ) {
+	public static function get_available_slots( $date_string, $duration_minutes = 0 ) {
 		if ( ! self::day_is_open( $date_string ) ) {
 			return array();
 		}
 
-		$hours = self::get_business_hours();
+		$duration_minutes = absint( $duration_minutes );
+		$hours            = self::get_business_hours();
 
 		$start = strtotime( $date_string . ' ' . $hours['start'] );
 		$end   = strtotime( $date_string . ' ' . $hours['end'] );
@@ -336,13 +388,14 @@ class ABP_Bookings {
 			return array();
 		}
 
-		$busy        = self::get_booked_slots( $date_string );
-		$slot_step   = $hours['slot_minutes'] * MINUTE_IN_SECONDS;
-		$now         = current_time( 'timestamp' );
-		$is_today    = ( $date_string === current_time( 'Y-m-d' ) );
-		$slots       = array();
+		$busy      = self::get_booked_slots( $date_string );
+		$slot_step = $hours['slot_minutes'] * MINUTE_IN_SECONDS;
+		$need      = $duration_minutes * MINUTE_IN_SECONDS;
+		$now       = current_time( 'timestamp' );
+		$is_today  = ( $date_string === current_time( 'Y-m-d' ) );
+		$slots     = array();
 
-		for ( $t = $start; $t + $slot_step <= $end; $t += $slot_step ) {
+		for ( $t = $start; $t < $end; $t += $slot_step ) {
 			$time = gmdate( 'H:i', $t );
 
 			if ( isset( $busy[ $time ] ) ) {
@@ -351,6 +404,23 @@ class ABP_Bookings {
 			if ( $is_today && $t <= $now ) {
 				continue;
 			}
+			// The whole service duration must fit before closing.
+			if ( $t + $need > $end ) {
+				continue;
+			}
+			// And every minute of it must be free.
+			if ( $need > 0 ) {
+				$conflict = false;
+				for ( $c = $t; $c < $t + $need; $c += MINUTE_IN_SECONDS ) {
+					if ( isset( $busy[ gmdate( 'H:i', $c ) ] ) ) {
+						$conflict = true;
+						break;
+					}
+				}
+				if ( $conflict ) {
+					continue;
+				}
+			}
 
 			$slots[] = $time;
 		}
@@ -358,7 +428,7 @@ class ABP_Bookings {
 		return $slots;
 	}
 
-	public static function get_month_availability( $year, $month ) {
+	public static function get_month_availability( $year, $month, $duration_minutes = 0 ) {
 		$year  = max( 1970, absint( $year ) );
 		$month = max( 1, min( 12, absint( $month ) ) );
 
@@ -372,7 +442,7 @@ class ABP_Bookings {
 				$availability[ $date ] = 0;
 				continue;
 			}
-			$availability[ $date ] = count( self::get_available_slots( $date ) );
+			$availability[ $date ] = count( self::get_available_slots( $date, $duration_minutes ) );
 		}
 
 		return $availability;

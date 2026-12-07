@@ -65,12 +65,18 @@ if ( ! defined( 'ABSPATH' ) ) {
 				<th scope="row"><label for="an-service"><?php esc_html_e( 'Service', 'appointment-booking' ); ?></label></th>
 				<td>
 					<?php if ( ! empty( $services ) ) : ?>
-						<select id="an-service" name="service">
+						<select id="an-service" name="service" data-durations="<?php echo esc_attr( wp_json_encode( array_combine( array_column( $services, 'name' ), array_column( $services, 'duration_minutes' ) ) ) ); ?>">
 							<option value=""><?php esc_html_e( '— None —', 'appointment-booking' ); ?></option>
 							<?php foreach ( $services as $service ) : ?>
-								<option value="<?php echo esc_attr( $service ); ?>" <?php selected( $old['service'] ?? '', $service ); ?>><?php echo esc_html( $service ); ?></option>
+								<option value="<?php echo esc_attr( $service['name'] ); ?>" <?php selected( $old['service'] ?? '', $service['name'] ); ?>>
+									<?php
+									/* translators: 1: service name, 2: duration in minutes */
+									echo esc_html( sprintf( __( '%1$s (%2$s min)', 'appointment-booking' ), $service['name'], $service['duration_minutes'] ) );
+									?>
+								</option>
 							<?php endforeach; ?>
 						</select>
+						<p class="description"><?php esc_html_e( 'Selecting a service fills in its duration below.', 'appointment-booking' ); ?></p>
 					<?php else : ?>
 						<input type="text" id="an-service" name="service" value="<?php echo esc_attr( $old['service'] ?? '' ); ?>" class="regular-text" />
 					<?php endif; ?>
@@ -129,3 +135,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 		</p>
 	</form>
 </div>
+<script>
+(function () {
+	'use strict';
+	var sel = document.getElementById('an-service');
+	var dur = document.getElementById('an-duration');
+	if (!sel || !dur) { return; }
+	var durations = {};
+	try { durations = JSON.parse(sel.getAttribute('data-durations') || '{}'); } catch (e) { return; }
+	sel.addEventListener('change', function () {
+		if (durations[sel.value]) { dur.value = durations[sel.value]; }
+	});
+})();
+</script>

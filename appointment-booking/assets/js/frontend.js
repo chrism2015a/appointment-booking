@@ -7,7 +7,9 @@
 
 	function initWizard(container) {
 		var monthNames = abpFront.i18n.monthNames;
+		var hasServices = container.classList.contains('has-services');
 
+		var servicePanel = container.querySelector('.abp-panel-service');
 		var calendarPanel = container.querySelector('.abp-panel-calendar');
 		var timesPanel = container.querySelector('.abp-panel-times');
 		var formPanel = container.querySelector('.abp-panel-form');
@@ -16,6 +18,7 @@
 		var slotList = container.querySelector('.abp-slot-list');
 		var selectedDayEl = container.querySelector('.abp-selected-day');
 		var selectedSlotEl = container.querySelector('.abp-selected-slot');
+		var selectedServiceEl = container.querySelector('.abp-selected-service');
 		var messages = container.querySelector('.abp-messages');
 		var form = container.querySelector('.abp-form');
 		var submitBtn = form.querySelector('.abp-submit');
@@ -27,7 +30,14 @@
 
 		var selectedDate = null;
 		var selectedTime = null;
+		var selectedService = null;
+		var selectedDuration = parseInt(container.getAttribute('data-duration'), 10) || 0;
 		var monthCache = {};
+
+		// Panels in wizard order; step numbers map to their position.
+		var panels = [];
+		if (hasServices) { panels.push(servicePanel); }
+		panels.push(calendarPanel, timesPanel, formPanel);
 
 		function showMessage(text, type) {
 			messages.innerHTML = '<p class="abp-msg abp-msg-' + type + '"></p>';
@@ -38,24 +48,31 @@
 			messages.innerHTML = '';
 		}
 
-		function showPanel(n) {
-			[calendarPanel, timesPanel, formPanel].forEach(function (p, i) {
-				p.hidden = i + 1 !== n;
+		function showPanel(index) {
+			panels.forEach(function (p, i) {
+				p.hidden = i !== index;
 			});
 			steps.forEach(function (s) {
 				var step = parseInt(s.getAttribute('data-step'), 10);
-				s.classList.toggle('is-active', step === n);
-				s.classList.toggle('is-done', step < n);
+				s.classList.toggle('is-active', step === index + 1);
+				s.classList.toggle('is-done', step < index + 1);
 			});
 			container.scrollIntoView({ behavior: 'smooth', block: 'start' });
 		}
 
-		function pad2(n) {
-			return pad(n);
+		function dateKey(y, m, d) {
+			return y + '-' + pad(m + 1) + '-' + pad(d);
 		}
 
-		function dateKey(y, m, d) {
-			return y + '-' + pad2(m + 1) + '-' + pad2(d);
+		function serviceQuery() {
+			var q = '';
+			if (selectedService) {
+				q += '&service=' + encodeURIComponent(selectedService);
+			}
+			if (selectedDuration) {
+				q += '&duration=' + selectedDuration;
+			}
+			return q;
 		}
 
 		function renderCalendar(availability) {
@@ -113,13 +130,14 @@
 		}
 
 		function fetchMonth() {
-			var cacheKey = viewYear + '-' + viewMonth;
+			var cacheKey = viewYear + '-' + viewMonth + '-' + (selectedService || '') + '-' + selectedDuration;
 			if (monthCache[cacheKey]) {
 				renderCalendar(monthCache[cacheKey]);
 				return;
 			}
 
-			var url = abpFront.ajaxUrl + '?action=abp_get_month&year=' + viewYear + '&month=' + (viewMonth + 1) + '&nonce=' + encodeURIComponent(abpFront.nonce);
+			var url = abpFront.ajaxUrl + '?action=abp_get_month&year=' + viewYear + '&month=' + (viewMonth + 1) +
+				'&nonce=' + encodeURIComponent(abpFront.nonce) + serviceQuery();
 
 			fetch(url, { credentials: 'same-origin' })
 				.then(function (res) { return res.json(); })
@@ -150,7 +168,8 @@
 		function fetchSlots(date) {
 			slotList.innerHTML = '<p class="abp-muted">' + abpFront.i18n.loading + '</p>';
 
-			var url = abpFront.ajaxUrl + '?action=abp_get_slots&date=' + encodeURIComponent(date) + '&nonce=' + encodeURIComponent(abpFront.nonce);
+			var url = abpFront.ajaxUrl + '?action=abp_get_slots&date=' + encodeURIComponent(date) +
+				'&nonce=' + encodeURIComponent(abpFront.nonce) + serviceQuery();
 
 			fetch(url, { credentials: 'same-origin' })
 				.then(function (res) { return res.json(); })
@@ -160,12 +179,12 @@
 					} else {
 						renderSlots(res.data.slots);
 					}
-					showPanel(2);
+					showPanel(hasServices ? 2 : 1);
 					selectedDayEl.textContent = abpFront.i18n.dayLabel + ' ' + formatDateLong(date);
 				})
 				.catch(function () {
 					slotList.innerHTML = '<p class="abp-muted">' + abpFront.i18n.error + '</p>';
-					showPanel(2);
+					showPanel(hasServices ? 2 : 1);
 				});
 		}
 
@@ -183,9 +202,15 @@
 					selectedTime = time;
 					form.querySelector('[name="appointment_date"]').value = selectedDate;
 					form.querySelector('[name="appointment_time"]').value = selectedTime;
-					selectedSlotEl.textContent = abpFront.i18n.slotLabel + ' ' + formatDateLong(selectedDate) + ' ' + abpFront.i18n.at + ' ' + selectedTime;
+					var serviceInput = form.querySelector('[name="service"]');
+					if (serviceInput) {
+						serviceInput.value = selectedService || '';
+					}
+					form.querySelector('[name="duration_minutes"]').value = selectedDuration;
+					selectedSlotEl.textContent = abpFront.i18n.slotLabel + ' ' + formatDateLong(selectedDate) +
+						' ' + abpFront.i18n.at + ' ' + selectedTime + slotDurationLabel();
 					clearMessage();
-					showPanel(3);
+					showPanel(hasServices ? 3 : 2);
 				});
 				grid.appendChild(btn);
 			});
@@ -193,10 +218,48 @@
 			slotList.appendChild(grid);
 		}
 
+		function slotDurationLabel() {
+			if (!selectedDuration) { return ''; }
+			return ' (' + abpFront.i18n.durationSuffix + ' ' + selectedDuration + ' ' +
+				(selectedDuration === 1 ? abpFront.i18n.minuteSingular : abpFront.i18n.minutePlural) + ')';
+		}
+
 		function formatDateLong(dateStr) {
 			var parts = dateStr.split('-');
 			var d = new Date(parts[0], parts[1] - 1, parts[2]);
 			return abpFront.i18n.weekDays[d.getDay()] + ', ' + d.getDate() + ' ' + monthNames[d.getMonth()] + ' ' + d.getFullYear();
+		}
+
+		if (hasServices) {
+			container.querySelectorAll('.abp-service-card').forEach(function (card) {
+				card.addEventListener('click', function () {
+					selectedService = card.getAttribute('data-service');
+					selectedDuration = parseInt(card.getAttribute('data-duration'), 10) || selectedDuration;
+					selectedDate = null;
+					selectedTime = null;
+					monthCache = {};
+
+					container.querySelectorAll('.abp-service-card').forEach(function (c) {
+						c.classList.toggle('is-selected', c === card);
+					});
+
+					selectedServiceEl.hidden = false;
+					selectedServiceEl.textContent = selectedService + ' (' + selectedDuration + ' ' +
+						(selectedDuration === 1 ? abpFront.i18n.minuteSingular : abpFront.i18n.minutePlural) + ')';
+
+					fetchMonth();
+					showPanel(1);
+				});
+			});
+
+			var backToService = container.querySelector('.abp-back-to-service');
+			if (backToService) {
+				backToService.addEventListener('click', function () {
+					showPanel(0);
+				});
+			}
+		} else {
+			fetchMonth();
 		}
 
 		container.querySelector('.abp-cal-prev').addEventListener('click', function () {
@@ -212,14 +275,14 @@
 		});
 
 		container.querySelector('.abp-back-to-calendar').addEventListener('click', function () {
-			showPanel(1);
+			showPanel(hasServices ? 1 : 0);
 		});
 
 		container.querySelector('.abp-back-to-times').addEventListener('click', function () {
 			if (selectedDate) {
 				fetchSlots(selectedDate);
 			} else {
-				showPanel(1);
+				showPanel(hasServices ? 1 : 0);
 			}
 		});
 
@@ -245,9 +308,18 @@
 						form.reset();
 						selectedDate = null;
 						selectedTime = null;
-						showPanel(1);
 						monthCache = {};
-						fetchMonth();
+						if (hasServices) {
+							selectedService = null;
+							container.querySelectorAll('.abp-service-card').forEach(function (c) {
+								c.classList.remove('is-selected');
+							});
+							selectedServiceEl.hidden = true;
+							showPanel(0);
+						} else {
+							showPanel(0);
+							fetchMonth();
+						}
 					} else {
 						showMessage((res.data && res.data.message) ? res.data.message : abpFront.i18n.error, 'error');
 					}
@@ -260,8 +332,6 @@
 					submitBtn.textContent = originalLabel;
 				});
 		});
-
-		fetchMonth();
 	}
 
 	document.addEventListener('DOMContentLoaded', function () {

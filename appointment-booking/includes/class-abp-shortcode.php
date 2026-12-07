@@ -32,6 +32,9 @@ class ABP_Shortcode {
 					'dayLabel'   => __( 'Day:', 'appointment-booking' ),
 					'slotLabel'  => __( 'Booking:', 'appointment-booking' ),
 					'at'         => __( 'at', 'appointment-booking' ),
+					'durationSuffix'   => __( 'duration', 'appointment-booking' ),
+					'minuteSingular'   => __( 'minute', 'appointment-booking' ),
+					'minutePlural'     => __( 'minutes', 'appointment-booking' ),
 					'monthNames' => array_values(
 						array(
 							__( 'January', 'appointment-booking' ),
@@ -81,11 +84,21 @@ class ABP_Shortcode {
 
 		$services = array();
 		if ( '' !== trim( (string) $atts['services'] ) ) {
+			// Services listed in the shortcode override the configured ones.
 			foreach ( array_map( 'trim', explode( ',', $atts['services'] ) ) as $service ) {
-				if ( '' !== $service ) {
-					$services[] = $service;
+				if ( '' === $service ) {
+					continue;
 				}
+				$configured = ABP_Bookings::get_service( $service );
+				$services[] = $configured
+					? $configured
+					: array(
+						'name'             => $service,
+						'duration_minutes' => (int) $atts['duration'],
+					);
 			}
+		} else {
+			$services = ABP_Bookings::get_services();
 		}
 
 		ob_start();

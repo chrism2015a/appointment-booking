@@ -285,3 +285,64 @@ table.abp-calendar td {
 	gap: 12px;
 	flex-wrap: wrap;
 }
+
+/* ------------------------------------------------------------------ */
+/* Wizard: service selection                                           */
+/* ------------------------------------------------------------------ */
+
+.abp-panel-intro {
+	font-weight: 600;
+	margin-top: 0;
+}
+
+.abp-service-list {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+	gap: 10px;
+}
+
+.abp-service-card {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 4px;
+	padding: 14px 16px;
+	border: 1px solid #dcdcde;
+	border-radius: 10px;
+	background: #fff;
+	cursor: pointer;
+	text-align: left;
+	transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
+}
+
+.abp-service-card:hover {
+	border-color: #2271b1;
+	background: #f0f6fc;
+}
+
+.abp-service-card.is-selected {
+	border-color: #2271b1;
+	box-shadow: 0 0 0 2px rgba(34, 113, 177, 0.25);
+	background: #f0f6fc;
+}
+
+.abp-service-name {
+	font-weight: 600;
+	font-size: 15px;
+}
+
+.abp-service-duration {
+	font-size: 13px;
+	color: #777;
+}
+
+.abp-selected-service {
+	display: inline-block;
+	background: #f0f6fc;
+	border: 1px solid #c5dff2;
+	border-radius: 16px;
+	padding: 4px 12px;
+	font-size: 13px;
+	font-weight: 600;
+	color: #2271b1;
+}

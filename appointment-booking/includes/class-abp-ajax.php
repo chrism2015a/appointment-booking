@@ -29,7 +29,7 @@ class ABP_Ajax {
 
 		wp_send_json_success(
 			array(
-				'availability' => ABP_Bookings::get_month_availability( $year, $month ),
+				'availability' => ABP_Bookings::get_month_availability( $year, $month, self::requested_duration() ),
 			)
 		);
 	}
@@ -46,9 +46,29 @@ class ABP_Ajax {
 		wp_send_json_success(
 			array(
 				'date'  => $date,
-				'slots' => ABP_Bookings::get_available_slots( $date ),
+				'slots' => ABP_Bookings::get_available_slots( $date, self::requested_duration() ),
 			)
 		);
+	}
+
+	/**
+	 * Resolve the requested appointment duration from the service name or
+	 * an explicit duration parameter. Returns 0 when unknown (any fit).
+	 */
+	private static function requested_duration() {
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended
+		$service  = isset( $_GET['service'] ) ? sanitize_text_field( wp_unslash( $_GET['service'] ) ) : '';
+		$duration = isset( $_GET['duration'] ) ? absint( $_GET['duration'] ) : 0;
+		// phpcs:enable
+
+		if ( '' !== $service ) {
+			$configured = ABP_Bookings::get_service( $service );
+			if ( $configured ) {
+				return (int) $configured['duration_minutes'];
+			}
+		}
+
+		return max( 0, min( 480, $duration ) );
 	}
 
 	public static function book_appointment() {
@@ -74,6 +94,14 @@ class ABP_Ajax {
 		$date = sanitize_text_field( wp_unslash( $_POST['appointment_date'] ) );
 		if ( ! preg_match( '/^\d{4}-\d{2}-\d{2}$/', $date ) ) {
 			wp_send_json_error( array( 'message' => __( 'Please enter a valid date.', 'appointment-booking' ) ), 400 );
+		}
+
+		$service = sanitize_text_field( wp_unslash( $_POST['service'] ?? '' ) );
+		if ( '' !== $service ) {
+			$configured = ABP_Bookings::get_service( $service );
+			if ( $configured ) {
+				$_POST['duration_minutes'] = $configured['duration_minutes'];
+			}
 		}
 
 		$duration = absint( $_POST['duration_minutes'] ?? 30 );
