@@ -187,7 +187,7 @@ class ABP_Bookings {
 			'customer_name', 'customer_email', 'customer_phone', 'service',
 			'appointment_date', 'appointment_time', 'duration_minutes', 'status',
 			'address_line1', 'address_line2', 'city', 'state', 'postal_code',
-			'country', 'message', 'payment_status', 'payment_order_id',
+			'country', 'message', 'payment_status', 'payment_order_id', 'staff_id',
 		);
 
 		$data   = array();
@@ -198,7 +198,7 @@ class ABP_Bookings {
 				continue;
 			}
 
-			if ( 'duration_minutes' === $field ) {
+			if ( in_array( $field, array( 'duration_minutes', 'staff_id' ), true ) ) {
 				$data[ $field ] = absint( $fields[ $field ] );
 				$format[]       = '%d';
 			} elseif ( 'status' === $field && in_array( $fields[ $field ], self::STATUSES, true ) ) {

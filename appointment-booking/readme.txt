@@ -4,7 +4,7 @@ Tags: appointment, booking, scheduling, reservations
 Requires at least: 6.0
 Tested up to: 6.7
 Requires PHP: 7.4
-Stable tag: 1.9.0
+Stable tag: 1.9.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -56,6 +56,9 @@ In four custom tables created by the plugin: `{prefix}abp_appointments`, `{prefi
 Yes. No user account is required.
 
 == Changelog ==
+= 1.9.1 =
+* Fix: staff member selected on the appointment details page is now saved — `staff_id` was missing from the updatable-fields allow list in `ABP_Bookings::update_appointment()`, so the value was silently dropped.
+
 = 1.9.0 =
 * Feature: Multiple staff members — add staff under Appointments → Staff with name, email, phone, role and hours.
 * Feature: Per-staff working days and working hours; slots and the calendar only offer days/times that staff member works.
