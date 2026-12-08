@@ -14,6 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 $collect_address = 'yes' === $atts['collect_address'];
 $business_hours  = ABP_Bookings::get_business_hours();
 $has_services    = ! empty( $services );
+$entity_label    = ABP_Bookings::entity_label();
 
 $day_labels = array(
 	0 => __( 'Sun', 'appointment-booking' ),
@@ -32,7 +33,7 @@ $day_labels = array(
 
 	<ol class="abp-steps" aria-label="<?php esc_attr_e( 'Booking steps', 'appointment-booking' ); ?>">
 		<?php if ( $has_services && $has_staff ) : ?>
-			<li class="abp-step is-active" data-step="1"><span>1</span> <?php esc_html_e( 'Service', 'appointment-booking' ); ?></li>
+			<li class="abp-step is-active" data-step="1"><span>1</span> <?php echo esc_html( $entity_label ); ?></li>
 			<li class="abp-step" data-step="2"><span>2</span> <?php esc_html_e( 'Staff', 'appointment-booking' ); ?></li>
 			<li class="abp-step" data-step="3"><span>3</span> <?php esc_html_e( 'Pick a day', 'appointment-booking' ); ?></li>
 			<li class="abp-step" data-step="4"><span>4</span> <?php esc_html_e( 'Pick a time', 'appointment-booking' ); ?></li>
@@ -43,7 +44,7 @@ $day_labels = array(
 			<li class="abp-step" data-step="3"><span>3</span> <?php esc_html_e( 'Pick a time', 'appointment-booking' ); ?></li>
 			<li class="abp-step" data-step="4"><span>4</span> <?php esc_html_e( 'Your details', 'appointment-booking' ); ?></li>
 		<?php elseif ( $has_services ) : ?>
-			<li class="abp-step is-active" data-step="1"><span>1</span> <?php esc_html_e( 'Service', 'appointment-booking' ); ?></li>
+			<li class="abp-step is-active" data-step="1"><span>1</span> <?php echo esc_html( $entity_label ); ?></li>
 			<li class="abp-step" data-step="2"><span>2</span> <?php esc_html_e( 'Pick a day', 'appointment-booking' ); ?></li>
 			<li class="abp-step" data-step="3"><span>3</span> <?php esc_html_e( 'Pick a time', 'appointment-booking' ); ?></li>
 			<li class="abp-step" data-step="4"><span>4</span> <?php esc_html_e( 'Your details', 'appointment-booking' ); ?></li>
@@ -57,7 +58,7 @@ $day_labels = array(
 	<?php if ( $has_services ) : ?>
 		<!-- STEP: Service selection -->
 		<div class="abp-panel abp-panel-service" data-panel="service">
-			<p class="abp-panel-intro"><?php esc_html_e( 'What would you like to book?', 'appointment-booking' ); ?></p>
+			<p class="abp-panel-intro"><?php echo esc_html( ABP_Bookings::entity_question() ); ?></p>
 			<div class="abp-service-list">
 				<?php foreach ( $services as $service ) : ?>
 					<button type="button" class="abp-service-card"

@@ -73,7 +73,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 				<td><input type="number" id="an-duration" name="duration_minutes" min="5" max="480" step="5" value="<?php echo (int) ( $old['duration_minutes'] ?? $default_duration ); ?>" /></td>
 			</tr>
 			<tr>
-				<th scope="row"><label for="an-service"><?php esc_html_e( 'Service', 'appointment-booking' ); ?></label></th>
+				<th scope="row"><label for="an-service"><?php echo esc_html( ABP_Bookings::entity_label() ); ?></label></th>
 				<td>
 					<?php if ( ! empty( $services ) ) : ?>
 						<select id="an-service" name="service" data-durations="<?php echo esc_attr( wp_json_encode( array_combine( array_column( $services, 'name' ), array_column( $services, 'duration_minutes' ) ) ) ); ?>">

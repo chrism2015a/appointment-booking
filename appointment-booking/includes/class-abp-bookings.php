@@ -815,6 +815,118 @@ class ABP_Bookings {
 	}
 
 	/**
+	 * Booking modes the plugin can serve.
+	 *
+	 * - appointments: services delivered by staff (salons, clinics, barbers…)
+	 * - rooms: hotel rooms, B&B guest rooms
+	 * - meeting: meeting rooms and conference spaces
+	 * - equipment: equipment hire
+	 */
+	public const MODES = array( 'appointments', 'rooms', 'meeting', 'equipment' );
+
+	/**
+	 * Current booking mode.
+	 */
+	public static function get_mode() {
+		$mode = get_option( 'abp_mode', 'appointments' );
+		return in_array( $mode, self::MODES, true ) ? $mode : 'appointments';
+	}
+
+	/**
+	 * Human label for the bookable entity in the current mode
+	 * (e.g. "Room", "Meeting room", "Item").
+	 */
+	public static function entity_label() {
+		switch ( self::get_mode() ) {
+			case 'rooms':
+				return __( 'Room', 'appointment-booking' );
+			case 'meeting':
+				return __( 'Meeting room', 'appointment-booking' );
+			case 'equipment':
+				return __( 'Item', 'appointment-booking' );
+			default:
+				return __( 'Service', 'appointment-booking' );
+		}
+	}
+
+	/**
+	 * Plural label for the bookable entity list heading.
+	 */
+	public static function entity_label_plural() {
+		switch ( self::get_mode() ) {
+			case 'rooms':
+				return __( 'Rooms', 'appointment-booking' );
+			case 'meeting':
+				return __( 'Meeting rooms', 'appointment-booking' );
+			case 'equipment':
+				return __( 'Items', 'appointment-booking' );
+			default:
+				return __( 'Services', 'appointment-booking' );
+		}
+	}
+
+	/**
+	 * Label for the booking itself in emails/messages
+	 * (e.g. "Appointment", "Room booking", "Hire request").
+	 */
+	public static function entity_request_label() {
+		switch ( self::get_mode() ) {
+			case 'rooms':
+				return __( 'Room booking', 'appointment-booking' );
+			case 'meeting':
+				return __( 'Meeting room booking', 'appointment-booking' );
+			case 'equipment':
+				return __( 'Hire request', 'appointment-booking' );
+			default:
+				return __( 'Appointment', 'appointment-booking' );
+		}
+	}
+
+	/**
+	 * Example list for the settings textarea placeholder.
+	 */
+	public static function services_placeholder() {
+		switch ( self::get_mode() ) {
+			case 'rooms':
+				return __( "One room per line with its booking length, e.g.\nDouble Room, 1440\nTwin Room, 1440\nSuite - 1440", 'appointment-booking' );
+			case 'meeting':
+				return __( "One room per line with its booking length, e.g.\nBoardroom, 60\nSmall Meeting Room, 30\nTraining Room - 120", 'appointment-booking' );
+			case 'equipment':
+				return __( "One item per line with its hire length, e.g.\nProjector, 60\nPA System, 240\nDrill - 60", 'appointment-booking' );
+			default:
+				return __( "One service per line with its duration, e.g.\nHaircut, 30\nFull Head Colour, 90\nBeard Trim - 15", 'appointment-booking' );
+		}
+	}
+
+	/**
+	 * Description under the services textarea.
+	 */
+	public static function services_description() {
+		$label = self::entity_label();
+		return sprintf(
+			/* translators: %s: entity label (Service, Room, Meeting room, Item) */
+			__( 'Format: "%1$s name, minutes" (e.g. "%1$s, 30"). Lines without a duration use the default duration above. These are offered as the first step of the booking form.', 'appointment-booking' ),
+			$label
+		);
+	}
+
+	/**
+	 * Question shown above the entity selection cards on the front end.
+	 */
+	public static function entity_question() {
+		switch ( self::get_mode() ) {
+			case 'rooms':
+				return __( 'Which room would you like to book?', 'appointment-booking' );
+			case 'meeting':
+				return __( 'Which meeting room would you like to book?', 'appointment-booking' );
+			case 'equipment':
+				return __( 'What would you like to hire?', 'appointment-booking' );
+			default:
+				return __( 'What would you like to book?', 'appointment-booking' );
+		}
+	}
+
+	/**
 	 * Deterministic accent colour for a staff member (for calendar chips).
 	 */
 	public static function staff_color( $staff_id ) {

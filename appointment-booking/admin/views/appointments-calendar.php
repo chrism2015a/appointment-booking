@@ -149,7 +149,7 @@ $next_url = add_query_arg( array_merge( $base_args, array( 'month' => $calendar[
 						<td><input type="text" id="abp-cal-customer-phone" name="customer_phone" class="regular-text" /></td>
 					</tr>
 					<tr>
-						<th scope="row"><label for="abp-cal-service"><?php esc_html_e( 'Service', 'appointment-booking' ); ?></label></th>
+						<th scope="row"><label for="abp-cal-service"><?php echo esc_html( ABP_Bookings::entity_label() ); ?></label></th>
 						<td>
 							<select id="abp-cal-service" name="service">
 								<option value=""><?php esc_html_e( '— None —', 'appointment-booking' ); ?></option>

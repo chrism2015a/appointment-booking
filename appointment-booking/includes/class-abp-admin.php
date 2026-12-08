@@ -576,6 +576,7 @@ class ABP_Admin {
 		}
 
 		$services   = get_option( 'abp_services', array() );
+		$mode       = ABP_Bookings::get_mode();
 		$duration   = (int) get_option( 'abp_default_duration', 30 );
 		$notify     = get_option( 'abp_notify_email', get_option( 'admin_email' ) );
 		$shortcodes = get_option( 'abp_shortcode', '[abp_booking_form]' );
@@ -600,6 +601,12 @@ class ABP_Admin {
 		$services     = array_values( array_filter( array_map( 'trim', preg_split( '/\r\n|\r|\n/', $raw_services ) ) ) );
 
 		update_option( 'abp_services', $services );
+
+		$mode = in_array( $_POST['abp_mode'] ?? 'appointments', ABP_Bookings::MODES, true )
+			? sanitize_key( wp_unslash( $_POST['abp_mode'] ) )
+			: 'appointments';
+		update_option( 'abp_mode', $mode );
+
 		update_option( 'abp_default_duration', absint( $_POST['abp_default_duration'] ?? 30 ) );
 		update_option( 'abp_notify_email', sanitize_email( wp_unslash( $_POST['abp_notify_email'] ?? '' ) ) );
 		update_option( 'abp_shortcode', isset( $_POST['abp_shortcode'] ) ? sanitize_text_field( wp_unslash( $_POST['abp_shortcode'] ) ) : '[abp_booking_form]' );

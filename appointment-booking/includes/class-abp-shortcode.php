@@ -92,7 +92,11 @@ class ABP_Shortcode {
 				'nonce'   => wp_create_nonce( 'abp_booking' ),
 				'i18n'    => array(
 					'submitting' => __( 'Booking…', 'appointment-booking' ),
-					'book'       => __( 'Book Appointment', 'appointment-booking' ),
+					'book'       => sprintf(
+						/* translators: %s: entity label (Appointment, Room booking, Meeting room booking, Hire request) */
+						__( 'Book %s', 'appointment-booking' ),
+						ABP_Bookings::entity_request_label()
+					),
 					'error'      => __( 'Something went wrong. Please check the form and try again.', 'appointment-booking' ),
 					'loading'    => __( 'Loading available times…', 'appointment-booking' ),
 					'noSlots'    => __( 'No times available on this day. Please pick another day.', 'appointment-booking' ),

@@ -63,7 +63,7 @@ $detail_url = admin_url( 'admin.php?page=abp-appointment&id=' . (int) $appointme
 						<td><input type="number" id="ap-duration" name="duration_minutes" min="5" max="480" step="5" value="<?php echo (int) $appointment->duration_minutes; ?>" /></td>
 					</tr>
 					<tr>
-						<th scope="row"><label for="ap-service"><?php esc_html_e( 'Service', 'appointment-booking' ); ?></label></th>
+						<th scope="row"><label for="ap-service"><?php echo esc_html( ABP_Bookings::entity_label() ); ?></label></th>
 						<td><input type="text" id="ap-service" name="service" value="<?php echo esc_attr( $appointment->service ); ?>" class="regular-text" /></td>
 					</tr>
 					<tr>

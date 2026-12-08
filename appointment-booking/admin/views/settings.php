@@ -36,10 +36,22 @@ $auto_shortcode = sprintf( '[abp_booking_form%s%s]', $services ? ' services="' .
 
 		<table class="form-table" role="presentation">
 			<tr>
-				<th scope="row"><label for="abp-services"><?php esc_html_e( 'Services', 'appointment-booking' ); ?></label></th>
+				<th scope="row"><label for="abp-mode"><?php esc_html_e( 'Booking type', 'appointment-booking' ); ?></label></th>
 				<td>
-					<textarea id="abp-services" name="abp_services" rows="8" class="large-text" placeholder="<?php esc_attr_e( "One service per line with its duration, e.g.\nHaircut, 30\nFull Head Colour, 90\nBeard Trim - 15", 'appointment-booking' ); ?>"><?php echo esc_textarea( implode( "\n", $services ) ); ?></textarea>
-					<p class="description"><?php esc_html_e( 'Format: "Service name, minutes" (e.g. "Haircut, 30"). Lines without a duration use the default duration above. Services are offered as the first step of the booking form.', 'appointment-booking' ); ?></p>
+					<select id="abp-mode" name="abp_mode">
+						<option value="appointments" <?php selected( $mode, 'appointments' ); ?>><?php esc_html_e( 'Appointments / services (salons, clinics, barbers…)', 'appointment-booking' ); ?></option>
+						<option value="rooms" <?php selected( $mode, 'rooms' ); ?>><?php esc_html_e( 'Rooms (hotels, guest houses)', 'appointment-booking' ); ?></option>
+						<option value="meeting" <?php selected( $mode, 'meeting' ); ?>><?php esc_html_e( 'Meeting rooms (offices, co-working, conference venues)', 'appointment-booking' ); ?></option>
+						<option value="equipment" <?php selected( $mode, 'equipment' ); ?>><?php esc_html_e( 'Equipment hire', 'appointment-booking' ); ?></option>
+					</select>
+					<p class="description"><?php esc_html_e( 'What your business books out. This changes the wording across the booking form, admin screens and emails — e.g. customers pick a "Room" instead of a "Service". Staff and availability rules work the same in every mode.', 'appointment-booking' ); ?></p>
+				</td>
+			</tr>
+			<tr>
+				<th scope="row"><label for="abp-services"><?php echo esc_html( ABP_Bookings::entity_label_plural() ); ?></label></th>
+				<td>
+					<textarea id="abp-services" name="abp_services" rows="8" class="large-text" placeholder="<?php echo esc_attr( ABP_Bookings::services_placeholder() ); ?>"><?php echo esc_textarea( implode( "\n", $services ) ); ?></textarea>
+					<p class="description"><?php echo esc_html( ABP_Bookings::services_description() ); ?></p>
 				</td>
 			</tr>
 			<tr>

@@ -193,9 +193,10 @@ class ABP_Ajax {
 			array(
 				'id'    => $id,
 				'message' => sprintf(
-					/* translators: %d: appointment id */
-					__( 'Thank you! Your appointment request (#%d) has been received. We will be in touch to confirm.', 'appointment-booking' ),
-					$id
+					/* translators: 1: entity request label, 2: id */
+				__( 'Thank you! Your %1$s request (#2$d) has been received. We will be in touch to confirm.', 'appointment-booking' ),
+				ABP_Bookings::entity_request_label(),
+				$id
 				),
 			)
 		);
@@ -207,11 +208,16 @@ class ABP_Ajax {
 			return;
 		}
 
-		$subject = __( 'Appointment Request Received', 'appointment-booking' );
+		$subject = sprintf(
+			/* translators: %s: entity label (Appointment, Room booking, Meeting room booking, Hire booking) */
+			__( '%s Request Received', 'appointment-booking' ),
+			ABP_Bookings::entity_request_label()
+		);
 		$message = sprintf(
-			/* translators: 1: name, 2: date, 3: time, 4: id */
-			__( "Hi %1\$s,\n\nWe have received your appointment request.\n\nDate: %2\$s\nTime: %3\$s\nReference: #%4\$d\n\nWe will contact you shortly to confirm.\n\nThank you!", 'appointment-booking' ),
+			/* translators: 1: name, 2: entity label lower-case, 3: date, 4: time, 5: id */
+			__( "Hi %1\$s,\n\nWe have received your %2\$s request.\n\nDate: %3\$s\nTime: %4\$s\nReference: #%5\$d\n\nWe will contact you shortly to confirm.\n\nThank you!", 'appointment-booking' ),
 			$appointment->customer_name,
+			strtolower( ABP_Bookings::entity_request_label() ),
 			$appointment->appointment_date,
 			$appointment->appointment_time,
 			$appointment->id

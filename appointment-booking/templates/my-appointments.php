@@ -47,7 +47,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 					<tr>
 						<th><?php esc_html_e( 'Date', 'appointment-booking' ); ?></th>
 						<th><?php esc_html_e( 'Time', 'appointment-booking' ); ?></th>
-						<th><?php esc_html_e( 'Service', 'appointment-booking' ); ?></th>
+						<th><?php echo esc_html( ABP_Bookings::entity_label() ); ?></th>
 						<th><?php esc_html_e( 'Status', 'appointment-booking' ); ?></th>
 					</tr>
 				</thead>

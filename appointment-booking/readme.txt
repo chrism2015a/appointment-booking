@@ -4,7 +4,7 @@ Tags: appointment, booking, scheduling, reservations
 Requires at least: 6.0
 Tested up to: 6.7
 Requires PHP: 7.4
-Stable tag: 1.10.0
+Stable tag: 1.11.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -56,6 +56,9 @@ In four custom tables created by the plugin: `{prefix}abp_appointments`, `{prefi
 Yes. No user account is required.
 
 == Changelog ==
+= 1.11.0 =
+* New feature: switchable **Booking type** (Settings → Booking type) — Appointments/Services, **Rooms** (hotels & guest houses), **Meeting rooms** (offices & venues), or **Equipment hire**. The choice changes the wording across the customer booking form, admin screens, the customer portal and confirmation emails (e.g. "Room" instead of "Service"), including mode-specific examples in Settings.
+
 = 1.10.0 =
 * New feature: admin **Appointment Calendar** (Appointments → Calendar) — month view of pending/confirmed appointments with staff colour coding and staff/status filters.
 * New feature: click the **+** on any future day to create an appointment straight from the calendar — a modal form with live, availability-checked time slots (respects business hours, staff working days and holidays).
