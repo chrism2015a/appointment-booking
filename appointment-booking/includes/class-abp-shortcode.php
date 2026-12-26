@@ -140,6 +140,10 @@ class ABP_Shortcode {
 	}
 
 	public static function render( $atts ) {
+		if ( ! ABP_License::is_licensed() ) {
+			return '<div class="abp-booking-form"><p class="abp-message abp-message-error">' . esc_html( ABP_License::gate_message() ) . '</p></div>';
+		}
+
 		$atts = shortcode_atts(
 			array(
 				'services'   => '',

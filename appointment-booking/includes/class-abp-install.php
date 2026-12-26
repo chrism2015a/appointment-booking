@@ -19,6 +19,9 @@ class ABP_Install {
 		if ( class_exists( 'ABP_Reminders' ) ) {
 			ABP_Reminders::unschedule();
 		}
+		if ( class_exists( 'ABP_License' ) ) {
+			wp_clear_scheduled_hook( ABP_License::CRON_HOOK );
+		}
 	}
 
 	public static function maybe_upgrade() {

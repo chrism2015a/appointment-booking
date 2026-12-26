@@ -87,6 +87,10 @@ class ABP_Ajax {
 			wp_send_json_error( array( 'message' => __( 'Security check failed. Please refresh and try again.', 'appointment-booking' ) ), 403 );
 		}
 
+		if ( ! ABP_License::is_licensed() ) {
+			wp_send_json_error( array( 'message' => ABP_License::gate_message() ), 403 );
+		}
+
 		$required = array( 'customer_name', 'customer_email', 'appointment_date', 'appointment_time' );
 		foreach ( $required as $field ) {
 			if ( empty( $_POST[ $field ] ) ) {

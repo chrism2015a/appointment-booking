@@ -74,6 +74,10 @@ class ABP_Reminders {
 	 * Send all due reminders. Returns per-channel counts.
 	 */
 	public static function run() {
+		if ( ! ABP_License::is_licensed() ) {
+			return array( 'email' => 0, 'sms' => 0, 'unlicensed' => true );
+		}
+
 		$settings = self::settings();
 		$now      = current_time( 'mysql' );
 		$counts   = array( 'email' => 0, 'sms' => 0 );

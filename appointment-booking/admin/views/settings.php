@@ -30,6 +30,98 @@ $auto_shortcode = sprintf( '[abp_booking_form%s%s]', $services ? ' services="' .
 		<div class="notice notice-success is-dismissible"><p><?php echo esc_html( $msg ); ?></p></div>
 	<?php endif; ?>
 
+	<?php
+	// License status notices. The key is never echoed — only the masked form.
+	$lic_notices = array(
+		'activated'  => array( 'success', __( 'License activated. Thank you for using Appointment Booking by Mottershead IT Services.', 'appointment-booking' ) ),
+		'deactivated'=> array( 'info', __( 'License deactivated on this site. Booking features are disabled until you activate a key.', 'appointment-booking' ) ),
+		'rechecked'  => array( 'info', __( 'License re-checked against the license store.', 'appointment-booking' ) ),
+		'error'      => array( 'error', __( 'Could not reach the license store. The license will be re-checked automatically; existing valid licenses keep working for a short grace period.', 'appointment-booking' ) ),
+		'not_found'  => array( 'error', __( 'That license key was not found on the license store.', 'appointment-booking' ) ),
+		'inactive'   => array( 'error', __( 'That license key is inactive.', 'appointment-booking' ) ),
+		'revoked'    => array( 'error', __( 'That license key has been revoked. Please contact Mottershead IT Services.', 'appointment-booking' ) ),
+		'expired'    => array( 'error', __( 'That license key has expired. Please renew it with Mottershead IT Services.', 'appointment-booking' ) ),
+		'activation_limit' => array( 'error', __( 'This license key has reached its activation limit. Please deactivate it on another site or contact Mottershead IT Services.', 'appointment-booking' ) ),
+		'product_mismatch' => array( 'error', __( 'This license key does not belong to the Appointment Booking product.', 'appointment-booking' ) ),
+		'invalid'    => array( 'error', __( 'That license key is not valid.', 'appointment-booking' ) ),
+	);
+	if ( isset( $lic_notices[ $lic_msg ] ) ) {
+		list( $lic_class, $lic_text ) = $lic_notices[ $lic_msg ];
+		echo '<div class="notice notice-' . esc_attr( $lic_class ) . ' is-dismissible"><p>' . esc_html( $lic_text ) . '</p></div>';
+	}
+	?>
+
+	<h2><?php esc_html_e( 'License', 'appointment-booking' ); ?></h2>
+	<p class="description"><?php esc_html_e( 'Appointment Booking is licensed per site by Mottershead IT Services. Enter your license key to enable booking on this site.', 'appointment-booking' ); ?></p>
+
+	<table class="form-table" role="presentation">
+		<tr>
+			<th scope="row"><?php esc_html_e( 'Status', 'appointment-booking' ); ?></th>
+			<td>
+				<?php if ( ! ABP_License::has_key() ) : ?>
+					<strong style="color:#d63638;"><?php esc_html_e( 'Not licensed', 'appointment-booking' ); ?></strong>
+					<?php esc_html_e( '— booking is disabled until a license key is activated.', 'appointment-booking' ); ?>
+				<?php elseif ( ABP_License::is_licensed() ) : ?>
+					<strong style="color:#00a32a;"><?php esc_html_e( 'Licensed', 'appointment-booking' ); ?></strong>
+					<?php if ( ! empty( $license['is_lifetime'] ) ) : ?>
+						<?php esc_html_e( '(lifetime)', 'appointment-booking' ); ?>
+					<?php elseif ( ! empty( $license['expires'] ) ) : ?>
+						<?php
+						/* translators: %s: expiry date */
+						echo ' ' . esc_html( sprintf( __( '(expires %s)', 'appointment-booking' ), $license['expires'] ) );
+						?>
+					<?php endif; ?>
+					<?php if ( ABP_License::last_checked_at() ) : ?>
+						<p class="description">
+							<?php
+							/* translators: %s: human-readable time diff */
+							echo esc_html( sprintf( __( 'Last verified %s.', 'appointment-booking' ), human_time_diff( ABP_License::last_checked_at(), time() ) . ' ' . __( 'ago', 'appointment-booking' ) ) );
+							?>
+						</p>
+					<?php endif; ?>
+				<?php else : ?>
+					<strong style="color:#d63638;"><?php esc_html_e( 'Not licensed', 'appointment-booking' ); ?></strong>
+					<?php if ( ! empty( $license['last_error'] ) ) : ?>
+						<p class="description"><?php echo esc_html( $license['last_error'] ); ?></p>
+					<?php endif; ?>
+				<?php endif; ?>
+			</td>
+		</tr>
+		<?php if ( ABP_License::has_key() ) : ?>
+		<tr>
+			<th scope="row"><?php esc_html_e( 'License key', 'appointment-booking' ); ?></th>
+			<td>
+				<code><?php echo esc_html( ABP_License::masked_key() ); ?></code>
+				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:inline-block; margin-left:8px;">
+					<?php wp_nonce_field( 'abp_admin_license' ); ?>
+					<input type="hidden" name="action" value="abp_license_recheck" />
+					<button type="submit" class="button"><?php esc_html_e( 'Re-check now', 'appointment-booking' ); ?></button>
+				</form>
+				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:inline-block; margin-left:4px;" onsubmit="return confirm('<?php echo esc_js( __( 'Deactivate this license on this site? Booking will stop working until a key is activated again.', 'appointment-booking' ) ); ?>');">
+					<?php wp_nonce_field( 'abp_admin_license' ); ?>
+					<input type="hidden" name="action" value="abp_license_deactivate" />
+					<button type="submit" class="button button-link-delete"><?php esc_html_e( 'Deactivate', 'appointment-booking' ); ?></button>
+				</form>
+			</td>
+		</tr>
+		<?php endif; ?>
+	</table>
+
+	<?php if ( ! ABP_License::has_key() ) : ?>
+		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+			<?php wp_nonce_field( 'abp_admin_license' ); ?>
+			<input type="hidden" name="action" value="abp_license_activate" />
+			<p>
+				<label for="abp-license-key-activate" style="font-weight:600;"><?php esc_html_e( 'License key', 'appointment-booking' ); ?></label><br />
+				<input type="text" id="abp-license-key-activate" name="abp_license_key" value="" class="regular-text" placeholder="WLM-XXXX-XXXX-XXXX-XXXX" autocomplete="off" required />
+				<span class="description"><?php esc_html_e( 'Activating registers this site with the license store. Re-checks never use up additional activations.', 'appointment-booking' ); ?></span>
+			</p>
+			<p><button type="submit" class="button button-primary"><?php esc_html_e( 'Activate license', 'appointment-booking' ); ?></button></p>
+		</form>
+	<?php endif; ?>
+
+	<hr />
+
 	<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 		<?php wp_nonce_field( 'abp_admin_settings' ); ?>
 		<input type="hidden" name="action" value="abp_save_settings" />

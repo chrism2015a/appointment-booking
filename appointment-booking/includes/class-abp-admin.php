@@ -21,6 +21,9 @@ class ABP_Admin {
 		add_action( 'admin_post_abp_delete_photo', array( __CLASS__, 'handle_delete_photo' ) );
 		add_action( 'admin_post_abp_delete_contact', array( __CLASS__, 'handle_delete_contact' ) );
 		add_action( 'admin_post_abp_save_settings', array( __CLASS__, 'handle_save_settings' ) );
+		add_action( 'admin_post_abp_license_activate', array( __CLASS__, 'handle_license_activate' ) );
+		add_action( 'admin_post_abp_license_deactivate', array( __CLASS__, 'handle_license_deactivate' ) );
+		add_action( 'admin_post_abp_license_recheck', array( __CLASS__, 'handle_license_recheck' ) );
 		add_action( 'admin_post_abp_save_staff', array( __CLASS__, 'handle_save_staff' ) );
 		add_action( 'admin_post_abp_delete_staff', array( __CLASS__, 'handle_delete_staff' ) );
 		add_action( 'admin_post_abp_add_holiday', array( __CLASS__, 'handle_add_holiday' ) );
@@ -270,6 +273,10 @@ class ABP_Admin {
 	public static function handle_create_appointment() {
 		self::assert_admin();
 		check_admin_referer( 'abp_admin_create_appointment' );
+
+		if ( ! ABP_License::is_licensed() ) {
+			wp_die( esc_html( ABP_License::gate_message() ), '', array( 'response' => 403 ) );
+		}
 
 		// phpcs:disable WordPress.Security.NonceVerification.Missing
 		$fields = array(
@@ -577,6 +584,8 @@ class ABP_Admin {
 
 		$services   = get_option( 'abp_services', array() );
 		$mode       = ABP_Bookings::get_mode();
+		$license    = ABP_License::state();
+		$lic_msg    = isset( $_GET['lic'] ) ? sanitize_key( wp_unslash( $_GET['lic'] ) ) : '';
 		$duration   = (int) get_option( 'abp_default_duration', 30 );
 		$notify     = get_option( 'abp_notify_email', get_option( 'admin_email' ) );
 		$shortcodes = get_option( 'abp_shortcode', '[abp_booking_form]' );
@@ -590,6 +599,63 @@ class ABP_Admin {
 		// phpcs:enable
 
 		include ABP_PLUGIN_DIR . 'admin/views/settings.php';
+	}
+
+	/**
+	 * License activation: validate with the store and claim a slot (domain sent once).
+	 */
+	public static function handle_license_activate() {
+		self::assert_admin();
+		check_admin_referer( 'abp_admin_license' );
+
+		// phpcs:disable WordPress.Security.NonceVerification.Missing
+		$key = isset( $_POST['abp_license_key'] ) ? sanitize_text_field( wp_unslash( $_POST['abp_license_key'] ) ) : '';
+		// phpcs:enable
+
+		$result = ABP_License::activate( $key );
+
+		$redirect = admin_url( 'admin.php?page=abp-settings&msg=license' );
+		if ( is_wp_error( $result ) ) {
+			$redirect = add_query_arg( 'lic', 'error', $redirect );
+		} elseif ( 'valid' === (string) $result['status'] ) {
+			$redirect = add_query_arg( 'lic', 'activated', $redirect );
+		} else {
+			// Collapse unknown codes; only known meanings are shown.
+			$code = (string) ( $result['code'] ?? 'not_found' );
+			$known = array( 'not_found', 'inactive', 'revoked', 'expired', 'activation_limit', 'product_mismatch' );
+			$redirect = add_query_arg( 'lic', in_array( $code, $known, true ) ? $code : 'invalid', $redirect );
+		}
+
+		// Never pass the key through the redirect: it would land in browser
+		// history and Referer headers.
+		wp_safe_redirect( $redirect );
+		exit;
+	}
+
+	/**
+	 * License deactivation: forget the key and stop the re-check cron.
+	 */
+	public static function handle_license_deactivate() {
+		self::assert_admin();
+		check_admin_referer( 'abp_admin_license' );
+
+		ABP_License::deactivate();
+
+		wp_safe_redirect( admin_url( 'admin.php?page=abp-settings&lic=deactivated' ) );
+		exit;
+	}
+
+	/**
+	 * Force a re-check now (never sends domain, so no slot is burned).
+	 */
+	public static function handle_license_recheck() {
+		self::assert_admin();
+		check_admin_referer( 'abp_admin_license' );
+
+		ABP_License::is_licensed( true );
+
+		wp_safe_redirect( admin_url( 'admin.php?page=abp-settings&lic=rechecked' ) );
+		exit;
 	}
 
 	public static function handle_save_settings() {
