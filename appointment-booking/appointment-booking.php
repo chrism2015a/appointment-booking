@@ -3,7 +3,7 @@
  * Plugin Name:       Appointment Booking
  * Plugin URI:        https://github.com/chrism2015a/appointment-booking
  * Description:       Customer-facing appointment booking with an admin panel for managing appointments, notes, photos, and contact details. Licensed per site by Mottershead IT Services.
- * Version:           1.12.0
+ * Version:           1.12.1
  * Requires at least: 6.0
  * Requires PHP:      7.4
  * Author:            Mottershead IT Services
@@ -16,7 +16,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'ABP_VERSION', '1.12.0' );
+define( 'ABP_VERSION', '1.12.1' );
 define( 'ABP_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'ABP_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
 define( 'ABP_DB_VERSION', '1.9.0' );

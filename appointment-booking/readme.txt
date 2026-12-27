@@ -4,7 +4,7 @@ Tags: appointment, booking, scheduling, reservations
 Requires at least: 6.0
 Tested up to: 6.7
 Requires PHP: 7.4
-Stable tag: 1.12.0
+Stable tag: 1.12.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -56,6 +56,11 @@ In four custom tables created by the plugin: `{prefix}abp_appointments`, `{prefi
 Yes. No user account is required.
 
 == Changelog ==
+For the full version history with dates and links, see CHANGELOG.md in the plugin folder.
+
+= 1.12.1 =
+* Added CHANGELOG.md — full, formatted version history (Keep a Changelog style) shipped with the plugin.
+
 = 1.12.0 =
 * New feature: **license requirement** — booking is enabled per site with a license key from Mottershead IT Services (Settings → License). The key is validated against the license store at mottershead.it; activations are claimed once at deliberate activation only, results are cached 24h, a daily cron re-check notices revocations, and a 7-day grace window covers store outages. The admin panel (including the license screen itself) stays reachable when unlicensed; only customer-facing booking and reminder sending are gated.
 * Plugin author is now **Mottershead IT Services**.
